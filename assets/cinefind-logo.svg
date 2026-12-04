@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+  <title id="title">CineFind</title>
+  <desc id="desc">A lime film frame with a star at its center</desc>
+  <rect width="128" height="128" rx="28" fill="#1b2112"/>
+  <rect x="22" y="29" width="84" height="70" rx="11" fill="#d7ed6b"/>
+  <path d="M29 29v70M99 29v70" stroke="#1b2112" stroke-width="5" stroke-dasharray="9 8"/>
+  <path d="m64 43 5.7 13.8L84 62l-14.3 5.2L64 81l-5.7-13.8L44 62l14.3-5.2z" fill="#1b2112"/>
+  <circle cx="64" cy="62" r="25" fill="none" stroke="#1b2112" stroke-width="3" opacity=".4"/>
+</svg>
