@@ -4,49 +4,49 @@
 
 # CineFind
 
-**เลือกหนังที่ชอบ 5 เรื่อง แล้วค้นพบเรื่องถัดไปที่น่าดู**
+**Pick five movies you love. Find your next favorite.**
 
-CineFind ช่วยค้นหาหนังจากชุดข้อมูล TMDB และแนะนำหนังตามรสนิยมของคุณด้วยระบบแนะนำแบบ content-based
+CineFind helps you explore the TMDB movie catalog and get recommendations tailored to your taste.
 
-[เริ่มใช้งาน](#เริ่มใช้งาน) · [ฟีเจอร์](#ฟีเจอร์) · [วิธีใช้](#วิธีใช้) · [การตั้งค่า](#การตั้งค่า)
+[Get started](#get-started) · [Features](#features) · [How to use](#how-to-use) · [Configuration](#configuration)
 
 </div>
 
-## โปรเจกต์นี้คืออะไร
+## About
 
-CineFind เป็นเว็บค้นหาและแนะนำหนัง แบ่งเป็นสองส่วน: `app/` คือเว็บ Next.js สำหรับเลือกหนังและดูผลลัพธ์ ส่วน `service/` คือ API FastAPI ที่ประมวลผลคำแนะนำจากหนัง 5 เรื่องในคำขอเดียว โมเดลใช้ข้อมูลหนังจาก TMDB 5000 Movie Dataset และคำนวณความคล้ายด้วย TF-IDF และ cosine similarity
+CineFind is a movie discovery and recommendation web app. The Next.js frontend in `app/` lets you browse movies and view recommendations. The FastAPI service in `service/` accepts five selected movies in a single request and generates recommendations using a content-based model built from the TMDB 5000 Movie Dataset. The model uses TF-IDF features and cosine similarity.
 
-## ฟีเจอร์
+## Features
 
-- **ค้นหาหนัง** จากชื่อ ปีที่ฉาย และแนวหนังในแคตตาล็อก
-- **เลือกหนังโปรด 5 เรื่อง** เพื่อใช้เป็นจุดเริ่มต้นในการแนะนำ
-- **ดูผลแนะนำ 6 เรื่อง** หลังหน้าวิเคราะห์ พร้อมบันทึกเรื่องที่สนใจไว้ชั่วคราวบนหน้าผลลัพธ์
-- **แสดงโปสเตอร์จาก TMDB** เมื่อใส่ API token; หากไม่มี token หรือรูปไม่พร้อม ระบบยังแสดงชื่อหนังและใช้งานต่อได้
+- **Discover movies:** Search the catalog by title, release year, or genre.
+- **Choose five favorites:** Select exactly five movies to guide the recommendations.
+- **Explore six recommendations:** View the results after the analysis screen and temporarily save movies you want to revisit during the session.
+- **Show TMDB posters:** Add a TMDB credential to display posters. Title cards remain available when a poster or credential is missing.
 
-## เริ่มใช้งาน
+## Get started
 
-ต้องมี **Node.js 22.18+**, **Python 3.12+** และ npm ชุดข้อมูล CSV อยู่ใน `service/data/raw/` แล้ว
+You need **Node.js 22.18+**, **Python 3.12+**, and npm. The source CSV files are in `service/data/raw/`.
 
-### ทางลัดด้วย Docker Compose
+### Docker Compose
 
-สร้างไฟล์โมเดลก่อนตามขั้นตอน [รันแบบแยกบริการ](#รันแบบแยกบริการ) แล้วสั่งจากโฟลเดอร์หลัก:
+First, generate the model files using the [service setup steps](#run-the-services-locally). Then run this command from the repository root:
 
 ```sh
 docker compose up --build
 ```
 
-เปิด [http://localhost:3000](http://localhost:3000) โดย API จะอยู่ที่ [http://localhost:8000/docs](http://localhost:8000/docs)
+Open [http://localhost:3000](http://localhost:3000). The API documentation is at [http://localhost:8000/docs](http://localhost:8000/docs).
 
-### รันแบบแยกบริการ
+### Run the services locally
 
-ในเทอร์มินัลแรก ให้ติดตั้ง dependency และสร้างไฟล์โมเดล (ทำครั้งแรกหรือเมื่อข้อมูลเปลี่ยน):
+In the first terminal, set up the Python service and generate the model files. Repeat the model build whenever the source data changes:
 
 ```sh
 cd service
 python -m venv .venv
 ```
 
-เปิด virtual environment ด้วย `source .venv/bin/activate` (macOS/Linux) หรือ `.\.venv\Scripts\Activate.ps1` (PowerShell) แล้วรัน:
+Activate the virtual environment with `source .venv/bin/activate` on macOS/Linux or `.\.venv\Scripts\Activate.ps1` in PowerShell. Then run:
 
 ```sh
 python -m pip install -r requirements.txt
@@ -55,7 +55,7 @@ python -m scripts.build_model
 python -m uvicorn app.main:app --reload
 ```
 
-ในเทอร์มินัลที่สอง:
+In a second terminal, start the web app:
 
 ```sh
 cd app
@@ -63,30 +63,31 @@ npm ci
 npm run dev
 ```
 
-เปิด [http://localhost:3000](http://localhost:3000) ค่าเริ่มต้นของแอปจะเรียก AI service ที่ `http://127.0.0.1:8000`
+Open [http://localhost:3000](http://localhost:3000). By default, the app connects to the AI service at `http://127.0.0.1:8000`.
 
-## วิธีใช้
+## How to use
 
-1. ค้นหาหรือเลื่อนดูหนัง แล้วเลือกเรื่องที่ชอบให้ครบ 5 เรื่อง
-2. กดปุ่มดูคำแนะนำและรอหน้าวิเคราะห์
-3. เลือกดูหนังที่ระบบแนะนำ หรือกลับไปเปลี่ยน 5 เรื่องที่เลือก
+1. Search or browse the catalog and select five movies you like.
+2. Request recommendations and wait for the analysis screen to finish.
+3. Explore the suggested movies, or return to change your selection.
 
-## การตั้งค่า
+## Configuration
 
-โปสเตอร์เป็นฟีเจอร์เสริม คัดลอก `app/.env.example` เป็น `app/.env.local` แล้วตั้ง `TMDB_READ_ACCESS_TOKEN` หรือ `TMDB_API_KEY` จาก [TMDB API settings](https://www.themoviedb.org/settings/api) เก็บ key ไว้ฝั่งเซิร์ฟเวอร์เท่านั้น
+Posters are optional. Copy `app/.env.example` to `app/.env.local`, then set `TMDB_READ_ACCESS_TOKEN` or `TMDB_API_KEY` from [TMDB API settings](https://www.themoviedb.org/settings/api). Keep the credential on the server.
 
-หากรัน AI service ที่อื่น ให้ตั้ง `AI_SERVICE_URL` ใน `app/.env.local` หากย้าย CSV ให้ตั้ง `MOVIE_DATASET_PATH` เป็น path ของ `tmdb_5000_movies.csv` อ่านรายละเอียดใน [คู่มือแอป](app/README.md)
+Set `AI_SERVICE_URL` in `app/.env.local` if the AI service runs at another address. Set `MOVIE_DATASET_PATH` if you move `tmdb_5000_movies.csv`. See the [app guide](app/README.md) for more details.
 
 ```text
-app/       เว็บ Next.js, API route และหน้าผลแนะนำ
-service/   FastAPI, ข้อมูลหนัง และโมเดลแนะนำ
+app/       Next.js web app, API routes, and recommendation UI
+service/   FastAPI service, movie data, and recommendation model
 compose.yaml
 ```
 
-## ทดสอบ
+## Checks
+
+From `app/`, run:
 
 ```sh
-cd app
 npm test
 npm run lint
 npm run typecheck
@@ -95,4 +96,4 @@ npm run build
 
 ## License
 
-เผยแพร่ภายใต้ [MIT License](LICENSE) ข้อมูลหนังมาจาก [TMDB 5000 Movie Dataset](https://www.kaggle.com/datasets/tmdb/tmdb-movie-metadata)
+Licensed under the [MIT License](LICENSE). Movie data comes from the [TMDB 5000 Movie Dataset](https://www.kaggle.com/datasets/tmdb/tmdb-movie-metadata).
