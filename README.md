@@ -65,12 +65,12 @@ The project is organized into two main applications:
 
 ```text
 cinefind/
-├── portal/              # Next.js full-stack application
+├── app/              # Next.js full-stack application
 │   ├── app/
 │   ├── public/
 │   └── package.json
 │
-├── ai/                  # Python recommendation service
+├── service/                  # Python recommendation service
 │   ├── data/
 │   │   └── raw/        # TMDB dataset
 │   ├── notebooks/       # Data exploration and experiments
@@ -109,7 +109,7 @@ cd cinefind
 ### 2. Set Up Next.js
 
 ```bash
-cd portal
+cd app
 npm install
 npm run dev
 ```

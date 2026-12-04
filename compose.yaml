@@ -1,23 +1,23 @@
 services:
-  portal:
-    build: ./portal
+  app:
+    build: ./app
     ports:
       - "3000:3000"
     environment:
-      AI_SERVICE_URL: http://ai:8000
+      AI_SERVICE_URL: http://service:8000
       MOVIE_DATASET_PATH: /dataset/raw/tmdb_5000_movies.csv
     volumes:
-      - ./portal:/app
+      - ./app:/app
       - /app/node_modules
-      - ./ai/data:/dataset:ro
+      - ./service/data:/dataset:ro
     depends_on:
-      - ai
+      - service
     command: npm run dev -- --hostname 0.0.0.0
 
-  ai:
-    build: ./ai
+  service:
+    build: ./service
     ports:
       - "8000:8000"
     volumes:
-      - ./ai:/app
+      - ./service:/app
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload

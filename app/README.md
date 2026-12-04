@@ -1,23 +1,23 @@
-# cinefind / portal
+# cinefind / app
 
-Next.js App Router + TypeScript + Tailwind CSS. The portal reads the movie catalog from `../ai/data/raw/tmdb_5000_movies.csv` on the server and requests recommendations from the separate AI service.
+Next.js App Router + TypeScript + Tailwind CSS. The app reads the movie catalog from `../service/data/raw/tmdb_5000_movies.csv` on the server and requests recommendations from the separate AI service.
 
 ## Run
 
-Use Node.js 22.18+ (24 recommended), and run from the `portal` directory:
+Use Node.js 22.18+ (24 recommended), and run from the `app` directory:
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Start the AI service from `ai/` with `uvicorn app.main:app --host 127.0.0.1 --port 8000`, then open http://localhost:3000. The dataset must be present at runtime; it is not copied into the source tree or bundled with the app. An absolute or portal-relative `MOVIE_DATASET_PATH` in `.env.local` can override the default. Set `AI_SERVICE_URL` if the AI service is not at `http://127.0.0.1:8000`. Run `npm start` from `portal` after `npm run build` for production.
+Start the AI service from `service/` with `uvicorn app.main:app --host 127.0.0.1 --port 8000`, then open http://localhost:3000. The dataset must be present at runtime; it is not copied into the source tree or bundled with the app. An absolute or app-relative `MOVIE_DATASET_PATH` in `.env.local` can override the default. Set `AI_SERVICE_URL` if the AI service is not at `http://127.0.0.1:8000`. Run `npm start` from `app` after `npm run build` for production.
 
 ## Poster setup
 
 The dataset includes TMDB movie IDs but **does not include poster paths**. Movie selection works without a key using title-card placeholders. To show real posters:
 
-1. Copy `.env.example` to `.env.local` inside `portal`.
+1. Copy `.env.example` to `.env.local` inside `app`.
 2. Obtain an **API Read Access Token** from [TMDB API settings](https://www.themoviedb.org/settings/api).
 3. Set `TMDB_READ_ACCESS_TOKEN` to that token. Alternatively, set `TMDB_API_KEY` to a v3 API key. If both are set, the token takes precedence.
 4. Restart the Next.js server and refresh the page.
@@ -28,13 +28,13 @@ References: [TMDB authentication](https://developer.themoviedb.org/docs/authenti
 
 ## Docker Compose
 
-The unified `compose.yaml` in the repository root mounts `./ai/data` at `/dataset` and configures `MOVIE_DATASET_PATH` automatically. Run from the repository root:
+The unified `compose.yaml` in the repository root mounts `./service/data` at `/dataset` and configures `MOVIE_DATASET_PATH` automatically. Run from the repository root:
 
 ```sh
-docker compose up --build portal
+docker compose up --build app
 ```
 
-The portal bind mount makes `portal/.env.local` available to Next.js. Recreate or restart the portal container after changing credentials. For other deployments, mount the CSV at a readable path and set `MOVIE_DATASET_PATH` accordingly.
+The app bind mount makes `app/.env.local` available to Next.js. Recreate or restart the app container after changing credentials. For other deployments, mount the CSV at a readable path and set `MOVIE_DATASET_PATH` accordingly.
 
 ## Behavior and checks
 
