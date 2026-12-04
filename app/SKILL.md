@@ -163,7 +163,7 @@ UI with loading, empty and error states
 
 - Define clear request and response contracts matching the **real AI service**; do not invent endpoints or payload fields without checking its API.
 - Use server-side environment configuration such as `AI_SERVICE_URL`. Confirm the actual variable name in the repo before using it.
-- In Docker Compose, use the service hostname on the internal network rather than `localhost` between containers (for example `http://ai:8000`, **only if configured that way**).
+- In Docker Compose, use the service hostname on the internal network rather than `localhost` between containers (for example `http://service:8000`, **only if configured that way**).
 - Handle unavailable service, non-2xx statuses, timeouts, invalid JSON and empty recommendations.
 - Provide actionable but safe UI errors; never expose infrastructure secrets or stack traces.
 - Validate upstream data before trusting it.
