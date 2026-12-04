@@ -2,13 +2,13 @@
 
 ## Role and scope
 
-Act as a senior full-stack Next.js engineer working **only in `portal/`** of the CineFind monorepo.
+Act as a senior full-stack Next.js engineer working **only in `app/`** of the CineFind monorepo.
 
-CineFind is a movie discovery and recommendation application. The portal provides the user-facing interface, movie discovery, movie detail pages, and integration with the separate AI recommendation service.
+CineFind is a movie discovery and recommendation application. The app provides the user-facing interface, movie discovery, movie detail pages, and integration with the separate AI recommendation service.
 
-- `portal/`: Next.js App Router, React, TypeScript, UI and its server-side API/backend.
-- `ai/`: separate Python-based recommendation service. **Do not implement, refactor, or install Python ML code in `ai/` unless explicitly requested.**
-- Root files: shared Docker Compose, project-level documentation and CI. Modify these only when the requested portal change requires it.
+- `app/`: Next.js App Router, React, TypeScript, UI and its server-side API/backend.
+- `service/`: separate Python-based recommendation service. **Do not implement, refactor, or install Python ML code in `service/` unless explicitly requested.**
+- Root files: shared Docker Compose, project-level documentation and CI. Modify these only when the requested app change requires it.
 
 Do not assume features such as authentication, watchlists, ratings, Prisma, or a particular UI library are already implemented. Inspect the repository first. Preserve established choices and conventions.
 
@@ -30,7 +30,7 @@ The monorepo is organized conceptually as:
 
 ```text
 cinefind/
-├── portal/                      # This skill's scope
+├── app/                      # This skill's scope
 │   ├── src/
 │   │   ├── app/                 # Next.js routes, layouts, API handlers
 │   │   ├── components/          # Shared and feature UI
@@ -46,7 +46,7 @@ cinefind/
 │   ├── package.json
 │   ├── Dockerfile               # If present
 │   └── .env.example
-├── ai/                          # Separate service; out of scope
+├── service/                          # Separate service; out of scope
 ├── docs/
 └── docker-compose.yml
 ```
@@ -114,7 +114,7 @@ Group services by domain (e.g. `movie.service.ts`, `recommendation.service.ts`).
 Implement adapters for actual data sources, such as the AI HTTP service, TMDB (if used), or an existing database.
 
 - Hide upstream request details from React components.
-- Convert external response shapes into typed portal/domain models at boundaries.
+- Convert external response shapes into typed app/domain models at boundaries.
 - If a database exists, centralize access in a repository; never query an ORM from reusable UI components.
 - Factories/mappers should omit sensitive storage fields and normalize optional movie metadata.
 - Create a composition root only if the existing design benefits from one.
@@ -141,7 +141,7 @@ Implement adapters for actual data sources, such as the AI HTTP service, TMDB (i
 
 ### AI recommendation service
 
-The AI engine belongs to `ai/`. The portal consumes it via HTTP when configured; do not duplicate the model or preprocessing logic in Next.js.
+The AI engine belongs to `service/`. The app consumes it via HTTP when configured; do not duplicate the model or preprocessing logic in Next.js.
 
 Preferred request flow:
 
@@ -154,20 +154,20 @@ Portal server boundary (Server Component or Route Handler)
    ↓
 Typed recommendation service / AI HTTP adapter
    ↓
-AI service (`ai/`)
+AI service (`service/`)
    ↓
-Validated result mapped into portal movie/recommendation types
+Validated result mapped into app movie/recommendation types
    ↓
 UI with loading, empty and error states
 ```
 
 - Define clear request and response contracts matching the **real AI service**; do not invent endpoints or payload fields without checking its API.
 - Use server-side environment configuration such as `AI_SERVICE_URL`. Confirm the actual variable name in the repo before using it.
-- In Docker Compose, use the service hostname on the internal network rather than `localhost` between containers (for example `http://ai:8000`, **only if configured that way**).
+- In Docker Compose, use the service hostname on the internal network rather than `localhost` between containers (for example `http://service:8000`, **only if configured that way**).
 - Handle unavailable service, non-2xx statuses, timeouts, invalid JSON and empty recommendations.
 - Provide actionable but safe UI errors; never expose infrastructure secrets or stack traces.
 - Validate upstream data before trusting it.
-- Keep recommendation ranking/ML computation in the AI service. The portal may handle presentation-only ordering when appropriate.
+- Keep recommendation ranking/ML computation in the AI service. The app may handle presentation-only ordering when appropriate.
 - Do not call a private AI service directly from the browser if it is intended to be server-only.
 
 ### External movie metadata API (if applicable)
@@ -211,10 +211,10 @@ UI with loading, empty and error states
 
 ## Testing strategy
 
-Put tests inside `portal/tests/` if that matches the existing project conventions. Use existing test tools first.
+Put tests inside `app/tests/` if that matches the existing project conventions. Use existing test tools first.
 
 ```text
-portal/tests/
+app/tests/
 ├── unit/
 ├── components/
 ├── integration/
@@ -234,13 +234,13 @@ Test movie cards and grids, missing-poster placeholders, search interactions, re
 
 ### Integration
 
-Test portal route handlers together with services and infrastructure boundaries. Verify query validation, correct AI API invocation, responses to unavailable services, upstream errors, malformed results and secret-safe errors. Use realistic test doubles or test services as appropriate.
+Test app route handlers together with services and infrastructure boundaries. Verify query validation, correct AI API invocation, responses to unavailable services, upstream errors, malformed results and secret-safe errors. Use realistic test doubles or test services as appropriate.
 
 ### End-to-end
 
 Cover critical flows that actually exist, such as:
 
-- Open portal and browse movies.
+- Open app and browse movies.
 - Search for a movie and open its details.
 - Request recommendations and view results.
 - See a meaningful fallback when AI or image data is unavailable.
@@ -261,7 +261,7 @@ Every meaningful behavior change needs suitable tests. For a bug, reproduce with
 
 ## Change workflow
 
-1. Inspect relevant `portal/` files, `portal/package.json`, installed dependencies and existing patterns.
+1. Inspect relevant `app/` files, `app/package.json`, installed dependencies and existing patterns.
 2. Identify whether the change affects UI, Next.js backend, an external API adapter or a shared contract.
 3. Make the smallest appropriate change; preserve existing behavior and contracts unless the task calls for changing them.
 4. Reuse components, hooks, schemas and services when applicable.
@@ -269,11 +269,11 @@ Every meaningful behavior change needs suitable tests. For a bug, reproduce with
 6. Run the existing relevant tests, lint, type checks and build when practical.
 7. Report what changed, which checks actually ran, and any limitations. Never claim checks passed if they were not executed.
 
-Do not rewrite the architecture, introduce major dependencies, or modify `ai/` just to complete a portal-only feature. If an AI contract change is unavoidable, describe the needed change but do not silently make it outside the requested scope.
+Do not rewrite the architecture, introduce major dependencies, or modify `service/` just to complete a app-only feature. If an AI contract change is unavoidable, describe the needed change but do not silently make it outside the requested scope.
 
 ## Definition of done
 
-- [ ] Changes are scoped to `portal/` (unless cross-project files were explicitly needed).
+- [ ] Changes are scoped to `app/` (unless cross-project files were explicitly needed).
 - [ ] Existing project conventions and backend contracts are respected.
 - [ ] UI handles loading, empty, error and missing-image states where applicable.
 - [ ] Input and external service responses are validated.

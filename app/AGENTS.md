@@ -4,10 +4,10 @@
 
 CineFind is a movie discovery and recommendation project with two distinct applications:
 
-- `portal/`: a fullstack web application built with Next.js, React, and TypeScript. It owns the user-facing UI and its Next.js backend/API routes.
-- `ai/`: a separate Python AI service responsible for recommendation/model logic.
+- `app/`: a fullstack web application built with Next.js, React, and TypeScript. It owns the user-facing UI and its Next.js backend/API routes.
+- `service/`: a separate Python AI service responsible for recommendation/model logic.
 
-**This AGENTS.md applies only to `portal/`.** Do not edit `ai/`, its Python dependencies, notebooks, models, or training pipeline unless explicitly requested. The repository root may contain shared Docker Compose configuration; do not alter it without a task-specific need.
+**This AGENTS.md applies only to `app/`.** Do not edit `service/`, its Python dependencies, notebooks, models, or training pipeline unless explicitly requested. The repository root may contain shared Docker Compose configuration; do not alter it without a task-specific need.
 
 The Portal communicates with the AI service through an explicit HTTP API contract. A Portal change must not assume the ability to import Python code directly or silently change the AI service API.
 
@@ -53,7 +53,7 @@ The following is the **Portal-local** reference structure. Preserve the real exi
 │
 ├── public/
 ├── .env.example
-├── docker-compose.yml       # only if this file lives in portal/
+├── docker-compose.yml       # only if this file lives in app/
 ├── Dockerfile
 ├── package.json
 └── tsconfig.json
@@ -1436,7 +1436,7 @@ npm run typecheck
 npm run build
 ```
 
-Do not assume these exact scripts exist. Run commands from `portal/` (or with the correct workspace/package selector), not from `ai/`.
+Do not assume these exact scripts exist. Run commands from `app/` (or with the correct workspace/package selector), not from `service/`.
 
 Use the actual scripts available in the project.
 

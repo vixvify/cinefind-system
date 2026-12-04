@@ -1,151 +1,98 @@
+<div align="center">
+
+<img src="assets/cinefind-logo.svg" alt="CineFind logo" width="104" height="104" />
+
 # CineFind
 
-**Discover your next favorite movie with AI-powered recommendations.**
+**เลือกหนังที่ชอบ 5 เรื่อง แล้วค้นพบเรื่องถัดไปที่น่าดู**
 
-CineFind is a movie recommendation web application that helps users discover movies based on their interests. It uses machine learning and content-based filtering to recommend movies with similar characteristics, such as genres, keywords, cast, directors, and plot descriptions.
+CineFind ช่วยค้นหาหนังจากชุดข้อมูล TMDB และแนะนำหนังตามรสนิยมของคุณด้วยระบบแนะนำแบบ content-based
 
-## Features
+[เริ่มใช้งาน](#เริ่มใช้งาน) · [ฟีเจอร์](#ฟีเจอร์) · [วิธีใช้](#วิธีใช้) · [การตั้งค่า](#การตั้งค่า)
 
-- **Personalized Movie Recommendations** — Discover similar movies using machine learning.
-- **Movie Discovery** — Explore movies and find content that matches your interests.
-- **Content-Based Filtering** — Analyze movie metadata to identify similarities.
-- **Metadata Analysis** — Generate recommendations using genres, keywords, cast, directors, and overviews.
+</div>
 
-## Tech Stack
+## โปรเจกต์นี้คืออะไร
 
-| Category         | Technologies               |
-| ---------------- | -------------------------- |
-| Frontend         | Next.js, React, TypeScript |
-| Backend          | Next.js API Routes         |
-| AI Service       | Python, FastAPI (planned)  |
-| Machine Learning | Scikit-learn               |
-| Data Processing  | Pandas, NumPy              |
-| Development      | Jupyter Notebook           |
-| Dataset          | TMDB 5000 Movie Dataset    |
+CineFind เป็นเว็บค้นหาและแนะนำหนัง แบ่งเป็นสองส่วน: `app/` คือเว็บ Next.js สำหรับเลือกหนังและดูผลลัพธ์ ส่วน `service/` คือ API FastAPI ที่ประมวลผลคำแนะนำจากหนัง 5 เรื่องในคำขอเดียว โมเดลใช้ข้อมูลหนังจาก TMDB 5000 Movie Dataset และคำนวณความคล้ายด้วย TF-IDF และ cosine similarity
 
-## Recommendation System
+## ฟีเจอร์
 
-CineFind uses a **Content-Based Filtering** approach to recommend movies based on their metadata.
+- **ค้นหาหนัง** จากชื่อ ปีที่ฉาย และแนวหนังในแคตตาล็อก
+- **เลือกหนังโปรด 5 เรื่อง** เพื่อใช้เป็นจุดเริ่มต้นในการแนะนำ
+- **ดูผลแนะนำ 6 เรื่อง** หลังหน้าวิเคราะห์ พร้อมบันทึกเรื่องที่สนใจไว้ชั่วคราวบนหน้าผลลัพธ์
+- **แสดงโปสเตอร์จาก TMDB** เมื่อใส่ API token; หากไม่มี token หรือรูปไม่พร้อม ระบบยังแสดงชื่อหนังและใช้งานต่อได้
 
-The recommendation pipeline consists of:
+## เริ่มใช้งาน
 
-1. **Data Collection** — Load movie metadata from the TMDB 5000 dataset.
-2. **Data Preprocessing** — Clean and combine movie information, including genres, keywords, cast, directors, and overviews.
-3. **Feature Extraction** — Convert textual movie features into numerical vectors using TF-IDF.
-4. **Similarity Calculation** — Calculate movie similarity using Cosine Similarity.
-5. **Recommendation Generation** — Return the most similar movies based on the selected movie.
+ต้องมี **Node.js 22.18+**, **Python 3.12+** และ npm ชุดข้อมูล CSV อยู่ใน `service/data/raw/` แล้ว
 
-### How It Works
+### ทางลัดด้วย Docker Compose
 
-```text
-         User Selects a Movie
-                  |
-                  v
-          Movie Metadata
-                  |
-                  v
-          Text Preprocessing
-                  |
-                  v
-          TF-IDF Vectorization
-                  |
-                  v
-           Cosine Similarity
-                  |
-                  v
-          Top-K Similar Movies
-                  |
-                  v
-           Recommendations
+สร้างไฟล์โมเดลก่อนตามขั้นตอน [รันแบบแยกบริการ](#รันแบบแยกบริการ) แล้วสั่งจากโฟลเดอร์หลัก:
+
+```sh
+docker compose up --build
 ```
 
-## Project Structure
+เปิด [http://localhost:3000](http://localhost:3000) โดย API จะอยู่ที่ [http://localhost:8000/docs](http://localhost:8000/docs)
 
-The project is organized into two main applications:
+### รันแบบแยกบริการ
 
-```text
-cinefind/
-├── portal/              # Next.js full-stack application
-│   ├── app/
-│   ├── public/
-│   └── package.json
-│
-├── ai/                  # Python recommendation service
-│   ├── data/
-│   │   └── raw/        # TMDB dataset
-│   ├── notebooks/       # Data exploration and experiments
-│   ├── requirements.txt
-│   └── .venv/
-│
-└── README.md
-```
+ในเทอร์มินัลแรก ให้ติดตั้ง dependency และสร้างไฟล์โมเดล (ทำครั้งแรกหรือเมื่อข้อมูลเปลี่ยน):
 
-## Dataset
-
-This project uses the **TMDB 5000 Movie Dataset**, which includes movie information such as:
-
-- Movie titles and overviews
-- Genres and keywords
-- Cast and crew
-- Popularity and ratings
-
-Dataset: [TMDB 5000 Movie Dataset — Kaggle](https://www.kaggle.com/datasets/tmdb/tmdb-movie-metadata)
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js
-- Python
-- npm
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/vixvify/cinefind.git
-cd cinefind
-```
-
-### 2. Set Up Next.js
-
-```bash
-cd portal
-npm install
-npm run dev
-```
-
-### 3. Set Up Python
-
-Open another terminal:
-
-```bash
-cd ai
+```sh
+cd service
 python -m venv .venv
 ```
 
-Activate the virtual environment on Windows:
+เปิด virtual environment ด้วย `source .venv/bin/activate` (macOS/Linux) หรือ `.\.venv\Scripts\Activate.ps1` (PowerShell) แล้วรัน:
 
-```powershell
-.\.venv\Scripts\Activate.ps1
+```sh
+python -m pip install -r requirements.txt
+python -c "from pathlib import Path; Path('data/processed').mkdir(parents=True, exist_ok=True); Path('models').mkdir(parents=True, exist_ok=True)"
+python -m scripts.build_model
+python -m uvicorn app.main:app --reload
 ```
 
-Install dependencies:
+ในเทอร์มินัลที่สอง:
 
-```bash
-pip install -r requirements.txt
+```sh
+cd app
+npm ci
+npm run dev
 ```
 
-### 4. Explore the Recommendation Model
+เปิด [http://localhost:3000](http://localhost:3000) ค่าเริ่มต้นของแอปจะเรียก AI service ที่ `http://127.0.0.1:8000`
 
-```bash
-jupyter notebook
+## วิธีใช้
+
+1. ค้นหาหรือเลื่อนดูหนัง แล้วเลือกเรื่องที่ชอบให้ครบ 5 เรื่อง
+2. กดปุ่มดูคำแนะนำและรอหน้าวิเคราะห์
+3. เลือกดูหนังที่ระบบแนะนำ หรือกลับไปเปลี่ยน 5 เรื่องที่เลือก
+
+## การตั้งค่า
+
+โปสเตอร์เป็นฟีเจอร์เสริม คัดลอก `app/.env.example` เป็น `app/.env.local` แล้วตั้ง `TMDB_READ_ACCESS_TOKEN` หรือ `TMDB_API_KEY` จาก [TMDB API settings](https://www.themoviedb.org/settings/api) เก็บ key ไว้ฝั่งเซิร์ฟเวอร์เท่านั้น
+
+หากรัน AI service ที่อื่น ให้ตั้ง `AI_SERVICE_URL` ใน `app/.env.local` หากย้าย CSV ให้ตั้ง `MOVIE_DATASET_PATH` เป็น path ของ `tmdb_5000_movies.csv` อ่านรายละเอียดใน [คู่มือแอป](app/README.md)
+
+```text
+app/       เว็บ Next.js, API route และหน้าผลแนะนำ
+service/   FastAPI, ข้อมูลหนัง และโมเดลแนะนำ
+compose.yaml
 ```
 
-Open the notebook in the `notebooks/` directory to explore the dataset and experiment with the recommendation model.
+## ทดสอบ
 
-> **Note:** The AI service and Next.js integration are still under development.
+```sh
+cd app
+npm test
+npm run lint
+npm run typecheck
+npm run build
+```
 
-## 📄 License
+## License
 
-This project is licensed under the MIT License.
-See the [LICENSE](LICENSE) file for details.
+เผยแพร่ภายใต้ [MIT License](LICENSE) ข้อมูลหนังมาจาก [TMDB 5000 Movie Dataset](https://www.kaggle.com/datasets/tmdb/tmdb-movie-metadata)

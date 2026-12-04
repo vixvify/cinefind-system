@@ -12,7 +12,7 @@ function resolveDatasetPath(): string {
   if (process.env.MOVIE_DATASET_PATH) {
     return path.resolve(process.env.MOVIE_DATASET_PATH);
   }
-  return path.resolve(process.cwd(), "..", "ai", "data", "raw", "tmdb_5000_movies.csv");
+  return path.resolve(process.cwd(), "..", "service", "data", "raw", "tmdb_5000_movies.csv");
 }
 
 export const serverConfig: ServerConfig = {

@@ -11,13 +11,13 @@ permissions:
   contents: read
 
 jobs:
-  portal:
+  app:
     name: Next.js CI
     runs-on: ubuntu-latest
 
     defaults:
       run:
-        working-directory: ./portal
+        working-directory: ./app
 
     steps:
       - name: Checkout repository
@@ -28,7 +28,7 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: portal/package-lock.json
+          cache-dependency-path: app/package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -42,13 +42,13 @@ jobs:
       - name: Build Next.js
         run: npm run build
 
-  ai:
+  service:
     name: Python CI
     runs-on: ubuntu-latest
 
     defaults:
       run:
-        working-directory: ./ai
+        working-directory: ./service
 
     steps:
       - name: Checkout repository

@@ -14,10 +14,10 @@ __pycache__/
 !.env.example
 !.env.*.example
 
-=ai/models/*.pkl
-ai/models/*.joblib
-ai/data/raw/
-ai/data/processed/
+service/models/*.pkl
+service/models/*.joblib
+service/data/raw/
+service/data/processed/
 
 =.DS_Store
 .vscode/
