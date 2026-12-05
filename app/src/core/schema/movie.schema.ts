@@ -15,3 +15,4 @@ const movieFields = z.object({
 const genreSchema = z.enum(Object.keys(genreLabels) as (keyof typeof genreLabels)[]);
 export const movieSchema = movieFields.extend({ genres: z.array(genreSchema) });
 export const catalogMovieSchema = movieFields.extend({ genres: z.array(z.string()) });
+export type CatalogMovie = z.infer<typeof catalogMovieSchema>;

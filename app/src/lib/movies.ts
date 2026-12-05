@@ -10,6 +10,7 @@ import {
   type Genre,
 } from "../core/constants/movie.constant.ts";
 import type { Movie, RecommendedMovie } from "../core/domain/movie.ts";
+import { movieIdParamSchema } from "../core/schema/movie.schema.ts";
 
 export {
   genreLabels,
@@ -29,9 +30,8 @@ export function parseMovieIds(value: string | null): number[] {
   const ids = value
     .split(",")
     .map((s) => s.trim())
-    .filter((id) => /^\d+$/.test(id))
-    .map(Number)
-    .filter((id) => Number.isSafeInteger(id) && id > 0);
+    .map(id => movieIdParamSchema.safeParse(id))
+    .flatMap(result => result.success ? [result.data] : []);
   return [...new Set(ids)];
 }
 

@@ -1,7 +1,12 @@
+import { z } from "zod";
+
+export const DEFAULT_SERVICE_TIMEOUT_MS = 10_000;
+
 export interface ServerConfig {
   tmdbReadAccessToken: string | undefined;
   tmdbApiKey: string | undefined;
   aiServiceUrl: string;
+  aiServiceTimeoutMs: number;
   hasTmdbCredentials: boolean;
 }
 
@@ -19,6 +24,10 @@ export const serverConfig: ServerConfig = {
       throw new Error("AI_SERVICE_URL must be an HTTP(S) base URL without credentials, query or fragment.");
     }
     return url.toString().replace(/\/$/, "");
+  },
+  get aiServiceTimeoutMs(): number {
+    const value = process.env.AI_SERVICE_TIMEOUT_MS?.trim();
+    return value ? z.coerce.number().int().positive().max(120_000).parse(value) : DEFAULT_SERVICE_TIMEOUT_MS;
   },
   get hasTmdbCredentials(): boolean {
     return Boolean(

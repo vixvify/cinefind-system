@@ -5,6 +5,9 @@ import {
   REQUEST_TIMEOUT_MS,
 } from "../core/constants/tmdb.constant.ts";
 import type { TmdbCredentials } from "../core/domain/tmdb.ts";
+import { movieIdSchema } from "../core/schema/movie.schema.ts";
+
+const posterResponseSchema = z.object({ poster_path: z.string().regex(POSTER_PATH_REGEX) });
 
 export type { TmdbCredentials };
 
@@ -16,7 +19,7 @@ export async function resolvePosterUrl(
   const token = credentials.token?.trim();
   const apiKey = credentials.apiKey?.trim();
 
-  if (!Number.isSafeInteger(id) || id <= 0 || (!token && !apiKey)) {
+  if (!movieIdSchema.safeParse(id).success || (!token && !apiKey)) {
     return null;
   }
 
@@ -39,18 +42,10 @@ export async function resolvePosterUrl(
       return null;
     }
 
-    const data: unknown = await response.json();
-    if (!data || typeof data !== "object" || !("poster_path" in data)) {
-      return null;
-    }
-
-    const posterPath = (data as { poster_path?: unknown }).poster_path;
-    if (typeof posterPath !== "string" || !POSTER_PATH_REGEX.test(posterPath)) {
-      return null;
-    }
-
-    return `${TMDB_IMAGE_BASE}${posterPath}`;
+    const result = posterResponseSchema.safeParse(await response.json());
+    return result.success ? `${TMDB_IMAGE_BASE}${result.data.poster_path}` : null;
   } catch {
     return null;
   }
 }
+import { z } from "zod";

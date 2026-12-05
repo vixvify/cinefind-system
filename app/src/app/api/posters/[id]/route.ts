@@ -2,6 +2,7 @@ import { getMovies } from "@/lib/catalog.server";
 import { resolvePosterUrl } from "@/lib/tmdb";
 import { serverConfig } from "@/lib/config";
 import { CACHE_MAX_AGE_SECONDS } from "@/core/constants/tmdb.constant";
+import { movieIdParamSchema } from "@/core/schema/movie.schema";
 
 export const runtime = "nodejs";
 
@@ -28,14 +29,9 @@ export async function GET(
 ): Promise<Response> {
   const { id } = await context.params;
 
-  if (!/^\d+$/.test(id)) {
-    return createUnavailableResponse();
-  }
-
-  const movieId = Number(id);
-  if (!Number.isSafeInteger(movieId) || movieId <= 0) {
-    return createUnavailableResponse();
-  }
+  const parsedId = movieIdParamSchema.safeParse(id);
+  if (!parsedId.success) return createUnavailableResponse();
+  const movieId = parsedId.data;
 
   if (!serverConfig.hasTmdbCredentials) {
     return createUnavailableResponse();

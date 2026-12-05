@@ -3,17 +3,17 @@ import { genreLabels, type Genre } from "../core/constants/movie.constant";
 import type { Movie } from "../core/domain/movie";
 import { API_ROUTES } from "../routes/routes";
 import { serverConfig } from "./config";
+import type { CatalogMovie } from "../core/schema/movie.schema";
+import { upstreamCatalogPageSchema, upstreamMoviesSchema } from "../core/schema/catalog.schema";
 
-type CatalogMovie = Omit<Movie, "genres"> & { genres: string[] };
-
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
+async function request(path: string, options?: RequestInit): Promise<Response> {
   const response = await fetch(`${serverConfig.aiServiceUrl}/catalog/${path}`, {
     cache: "no-store",
-    signal: AbortSignal.timeout(9_000),
+    signal: AbortSignal.timeout(serverConfig.aiServiceTimeoutMs),
     ...options,
   });
   if (!response.ok) throw new Error("Movie catalog is unavailable.");
-  return response.json();
+  return response;
 }
 
 function toMovie(movie: CatalogMovie): Movie {
@@ -25,18 +25,20 @@ function toMovie(movie: CatalogMovie): Movie {
 }
 
 export async function searchCatalog(params = new URLSearchParams()) {
-  const result = await request<{ movies: CatalogMovie[]; nextOffset: number | null }>(`search?${params}`);
+  const response = await request(`search?${params}`);
+  const result = upstreamCatalogPageSchema.parse(await response.json());
   return { ...result, movies: result.movies.map(toMovie) };
 }
 
 export async function getMovies(ids: number[]): Promise<Movie[]> {
   if (!ids.length) return [];
-  const result = await request<{ movies: CatalogMovie[] }>(`movies?ids=${ids.join(",")}`);
+  const response = await request(`movies?ids=${ids.join(",")}`);
+  const result = upstreamMoviesSchema.parse(await response.json());
   return result.movies.map(toMovie);
 }
 
 export async function prepareSelection(movieIds: number[]) {
-  return request("selection", {
+  await request("selection", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ movie_ids: movieIds }),

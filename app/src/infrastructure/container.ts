@@ -7,6 +7,9 @@ import { createRecommendationService } from "../core/service/recommendation.serv
 export function getRecommendationService() {
   return createRecommendationService({
     loadMovies: getMovies,
-    source: createAiClient({ baseUrl: serverConfig.aiServiceUrl }),
+    source: createAiClient({
+      baseUrl: serverConfig.aiServiceUrl,
+      timeoutMs: serverConfig.aiServiceTimeoutMs,
+    }),
   });
 }

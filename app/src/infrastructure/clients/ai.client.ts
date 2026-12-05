@@ -1,6 +1,7 @@
 import type { RecommendationSource } from "../../core/ports/recommendation-source.ts";
 import { RecommendationError } from "../../core/errors/recommendation.error.ts";
 import { parseAiRecommendations } from "../../core/schema/recommendation.schema.ts";
+import { DEFAULT_SERVICE_TIMEOUT_MS } from "../../lib/config.ts";
 
 interface AiClientOptions {
   baseUrl: string;
@@ -10,7 +11,7 @@ interface AiClientOptions {
 export function createAiClient(options: AiClientOptions, request: typeof fetch = fetch): RecommendationSource {
   return {
     async recommend(movieIds, limit, signal) {
-      const timeout = AbortSignal.timeout(options.timeoutMs ?? 10_000);
+      const timeout = AbortSignal.timeout(options.timeoutMs ?? DEFAULT_SERVICE_TIMEOUT_MS);
       const url = new URL(`${options.baseUrl.replace(/\/$/, "")}/recommendations`);
 
       try {
