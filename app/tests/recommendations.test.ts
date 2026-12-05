@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseSelection, type Movie } from "../src/lib/movies.ts";
+import type { Movie } from "../src/core/domain/movie.ts";
 import { createRecommendationService } from "../src/core/service/recommendation.service.ts";
 import { createAiClient } from "../src/infrastructure/clients/ai.client.ts";
 import { createRecommendationHandler } from "../src/infrastructure/http/recommendation.handler.ts";
@@ -15,19 +15,14 @@ const movies: Movie[] = Array.from({ length: 20 }, (_, index) => ({
   poster: null,
 }));
 
-test("selection rejects duplicates, unknown and malformed IDs", () => {
-  assert.deepEqual(parseSelection("3,3,999,bad,1,,2,1e1", movies).map(movie => movie.id), [3, 1, 2]);
-  assert.deepEqual(parseSelection(null, movies), []);
-});
-
-test("selection is limited to five films", () => {
-  assert.equal(parseSelection("1,2,3,4,5,6", movies).length, 5);
-});
-
 test("service sends all five IDs to AI once and keeps ranked unseen movies", async () => {
   const calls: number[][] = [];
+  const loaded: number[][] = [];
   const service = createRecommendationService({
-    loadCatalog: async () => movies,
+    async loadMovies(ids) {
+      loaded.push(ids);
+      return movies.filter(movie => ids.includes(movie.id));
+    },
     source: {
       async recommend(movieIds, limit) {
         calls.push(movieIds);
@@ -36,6 +31,7 @@ test("service sends all five IDs to AI once and keeps ranked unseen movies", asy
           { movieId: 7, title: "Film 7", score: 0.9 },
           { movieId: 1, title: "Film 1", score: 0.8 },
           { movieId: 6, title: "Film 6", score: 0.7 },
+          { movieId: 7, title: "Film 7", score: 0.6 },
         ];
       },
     },
@@ -43,6 +39,7 @@ test("service sends all five IDs to AI once and keeps ranked unseen movies", asy
 
   const result = await service.recommend([1, 2, 3, 4, 5], new AbortController().signal);
   assert.deepEqual(calls, [[1, 2, 3, 4, 5]]);
+  assert.deepEqual(loaded, [[1, 2, 3, 4, 5], [7, 6]]);
   assert.deepEqual(result.map(movie => movie.id), [7, 6]);
   assert.equal(result[0].score, 0.9);
 });

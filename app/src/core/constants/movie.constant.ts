@@ -36,6 +36,8 @@ export const browseGenres: Genre[] = [
 export const SELECTION_LIMIT = 5;
 export const RECOMMENDATION_LIMIT = 6;
 export const DEFAULT_PAGE_SIZE = 12;
+export const MAX_CATALOG_OFFSET = 1_000_000;
+export const MAX_SEARCH_LENGTH = 120;
 
 export const ANALYSIS_STAGES = [
   "กำลังดูแนวหนังที่คุณชอบ",
@@ -45,13 +47,3 @@ export const ANALYSIS_STAGES = [
 
 export const ANALYSIS_DURATION_MS = 4000;
 export const ANALYSIS_TICK_MS = 100;
-
-export const REQUIRED_DATASET_COLUMNS = [
-  "id",
-  "title",
-  "genres",
-  "release_date",
-  "vote_average",
-] as const;
-
-export const MINIMUM_DATASET_SIZE = 11;

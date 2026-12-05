@@ -1,64 +1,34 @@
-import joblib
-import pandas as pd
-import numpy as np
+from itertools import islice
+from pathlib import Path
 
+import joblib
+import numpy as np
 from sklearn.metrics.pairwise import cosine_similarity
 
 
 class ContentBasedRecommender:
-    def __init__(
-        self,
-        data_path: str,
-        vectorizer_path: str,
-        vectors_path: str
-    ):
-        self.movies = pd.read_csv(data_path)
+    def __init__(self, vectors_path: Path, movie_ids_path: Path):
+        self._vectors = joblib.load(vectors_path)
+        self._movie_ids = np.load(movie_ids_path, allow_pickle=False)
+        self._indices = {int(movie_id): index for index, movie_id in enumerate(self._movie_ids)}
+        if len(self._indices) != len(self._movie_ids) or len(self._movie_ids) != self._vectors.shape[0]:
+            raise RuntimeError("Movie IDs and vectors are inconsistent")
 
-        self.tfidf = joblib.load(vectorizer_path)
-        self.vectors = joblib.load(vectors_path)
+    def rank(self, movie_ids: list[int], limit: int) -> dict[int, float] | None:
+        try:
+            selected_indices = [self._indices[movie_id] for movie_id in movie_ids]
+        except KeyError:
+            return None
 
-    def recommend_from_movies(
-        self,
-        movie_ids: list[int],
-        top_k: int = 6
-    ):
-        selected_indices = self.movies.index[
-            self.movies["movie_id"].isin(movie_ids)
-        ].tolist()
-
-        if len(selected_indices) != len(movie_ids):
-            return []
-
-        selected_vectors = self.vectors[selected_indices]
-
-        preference_vector = np.asarray(
-            selected_vectors.mean(axis=0)
+        preference = np.asarray(self._vectors[selected_indices].mean(axis=0))
+        scores = cosine_similarity(preference, self._vectors).ravel()
+        selected = set(movie_ids)
+        candidates = (
+            (int(self._movie_ids[index]), scores[index])
+            for index in scores.argsort()[::-1]
         )
-
-        scores = cosine_similarity(
-            preference_vector,
-            self.vectors
-        ).flatten()
-
-        ranked_indices = scores.argsort()[::-1]
-
-        selected_ids = set(movie_ids)
-        recommendations = []
-
-        for index in ranked_indices:
-            movie = self.movies.iloc[index]
-            movie_id = int(movie["movie_id"])
-
-            if movie_id in selected_ids:
-                continue
-
-            recommendations.append({
-                "movie_id": movie_id,
-                "title": movie["title"],
-                "score": round(float(scores[index]), 3)
-            })
-
-            if len(recommendations) == top_k:
-                break
-
-        return recommendations
+        unseen = ((movie_id, score) for movie_id, score in candidates if movie_id not in selected)
+        return {
+            movie_id: round(float(score), 3)
+            for movie_id, score in islice(unseen, limit)
+        }

@@ -5,7 +5,7 @@ services:
       - "3000:3000"
     environment:
       AI_SERVICE_URL: http://service:8000
-      MOVIE_DATASET_PATH: /dataset/raw/tmdb_5000_movies.csv
+      MOVIE_DB_PATH: /dataset/catalog.db
     volumes:
       - ./app:/app
       - /app/node_modules

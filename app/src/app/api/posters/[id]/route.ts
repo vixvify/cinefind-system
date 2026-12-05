@@ -1,4 +1,4 @@
-import { getDataset } from "@/lib/catalog.server";
+import { getMovies } from "@/lib/catalog.server";
 import { resolvePosterUrl } from "@/lib/tmdb";
 import { serverConfig } from "@/lib/config";
 import { CACHE_MAX_AGE_SECONDS } from "@/core/constants/tmdb.constant";
@@ -44,8 +44,8 @@ export async function GET(
   const token = serverConfig.tmdbReadAccessToken;
   const apiKey = serverConfig.tmdbApiKey;
 
-  const movies = await getDataset();
-  const existsInDataset = movies.some((movie) => movie.id === movieId);
+  const [movie] = await getMovies([movieId]);
+  const existsInDataset = !!movie;
   if (!existsInDataset) {
     return createUnavailableResponse();
   }

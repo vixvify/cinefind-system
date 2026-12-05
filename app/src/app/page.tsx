@@ -1,12 +1,7 @@
-import { Suspense } from "react";
 import { Discover } from "@/components/discover";
+import { searchCatalog } from "@/lib/catalog.server";
+import { getFavorites, type FavoriteParams } from "@/lib/favorites.server";
 
-export default function Home() {
-  return (
-    <Suspense
-      fallback={<main className="page loading-page">กำลังเปิดโรงหนัง…</main>}
-    >
-      <Discover />
-    </Suspense>
-  );
+export default async function Home({ searchParams }: { searchParams: FavoriteParams }) {
+  return <Discover initialCatalog={searchCatalog()} favorites={await getFavorites(searchParams)} />;
 }

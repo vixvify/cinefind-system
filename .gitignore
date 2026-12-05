@@ -16,9 +16,14 @@ __pycache__/
 
 service/models/*.pkl
 service/models/*.joblib
+service/models/movie_ids.npy
 service/data/raw/
 service/data/processed/
 
 =.DS_Store
 .vscode/
 .idea/
+service/data/exports/
+service/data/catalog.db
+service/data/catalog.db-*
+service/.env

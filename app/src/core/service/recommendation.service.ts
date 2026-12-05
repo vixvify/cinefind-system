@@ -1,18 +1,16 @@
-import {
-  RECOMMENDATION_LIMIT,
-} from "../constants/movie.constant.ts";
+import { RECOMMENDATION_LIMIT } from "../constants/movie.constant.ts";
 import type { Movie, RecommendedMovie } from "../domain/movie.ts";
 import type { RecommendationSource } from "../ports/recommendation-source.ts";
 import { RecommendationError } from "../errors/recommendation.error.ts";
 import { parseRecommendationInput } from "../schema/recommendation.schema.ts";
 
 interface Dependencies {
-  loadCatalog(): Promise<Movie[]>;
+  loadMovies(ids: number[]): Promise<Movie[]>;
   source: RecommendationSource;
 }
 
 export function createRecommendationService({
-  loadCatalog,
+  loadMovies,
   source,
 }: Dependencies) {
   return {
@@ -21,28 +19,26 @@ export function createRecommendationService({
       signal: AbortSignal,
     ): Promise<RecommendedMovie[]> {
       const ids = parseRecommendationInput({ movieIds });
-      const catalog = new Map(
-        (await loadCatalog()).map((movie) => [movie.id, movie]),
-      );
-      const selected = ids.map((id) => catalog.get(id));
-      if (selected.some((movie) => !movie))
+      const selectedIds = new Set((await loadMovies(ids)).map(movie => movie.id));
+      if (ids.some(id => !selectedIds.has(id))) {
         throw new RecommendationError("INVALID_SELECTION");
+      }
 
       const candidates = await source.recommend(ids, RECOMMENDATION_LIMIT, signal);
-      const selectedIds = new Set(ids);
-      const results: RecommendedMovie[] = [];
-      const seen = new Set<number>();
-      for (const candidate of candidates) {
-        const movie = catalog.get(candidate.movieId);
-        if (!movie || selectedIds.has(movie.id) || seen.has(movie.id)) continue;
-        seen.add(movie.id);
-        results.push({
-          ...movie,
-          score: candidate.score,
-          reason: "จากหนัง 5 เรื่องที่คุณเลือก",
-        });
+      const scores = new Map<number, number>();
+      for (const { movieId, score } of candidates) {
+        if (!selectedIds.has(movieId) && !scores.has(movieId)) {
+          scores.set(movieId, score);
+        }
       }
-      return results;
+      if (scores.size === 0) return [];
+
+      const movies = await loadMovies([...scores.keys()]);
+      const byId = new Map(movies.map(movie => [movie.id, movie]));
+      return [...scores].flatMap(([id, score]) => {
+        const movie = byId.get(id);
+        return movie ? [{ ...movie, score, reason: "จากหนัง 5 เรื่องที่คุณเลือก" }] : [];
+      });
     },
   };
 }

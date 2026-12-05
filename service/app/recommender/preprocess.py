@@ -1,24 +1,27 @@
-import ast
+import json
+import sqlite3
+from contextlib import closing
+
 import pandas as pd
 
 
 def extract_names(text):
     return [
         item["name"]
-        for item in ast.literal_eval(text)
+        for item in json.loads(text)
     ]
 
 
 def extract_cast(text):
     return [
         item["name"]
-        for item in ast.literal_eval(text)[:3]
+        for item in json.loads(text)[:3]
     ]
 
 
 def extract_director(text):
-    for item in ast.literal_eval(text):
-        if item["job"] == "Director":
+    for item in json.loads(text):
+        if item.get("job") == "Director":
             return [item["name"]]
 
     return []
@@ -31,34 +34,23 @@ def remove_spaces(items):
     ]
 
 
-def preprocess_movies(
-    movies_path: str,
-    credits_path: str
-):
-    movies = pd.read_csv(movies_path)
-    credits = pd.read_csv(credits_path)
-
-    movies = movies.merge(
-        credits,
-        left_on="id",
-        right_on="movie_id"
-    )
-
-    movies = movies[
-        [
-            "movie_id",
-            "title_x",
-            "overview",
-            "genres",
-            "keywords",
-            "cast",
-            "crew"
-        ]
-    ]
-
-    movies = movies.rename(
-        columns={"title_x": "title"}
-    )
+def preprocess_movies(db_path: str):
+    with closing(sqlite3.connect(db_path)) as conn:
+        movies = pd.read_sql_query(
+            """
+            SELECT
+                id AS movie_id,
+                title,
+                overview,
+                genres,
+                keywords,
+                "cast",
+                crew
+            FROM movies
+            ORDER BY id
+            """,
+            conn,
+        )
 
     movies = movies.dropna()
 
@@ -88,4 +80,4 @@ def preprocess_movies(
 
     return movies[
         ["movie_id", "title", "tags"]
-    ]
+    ].reset_index(drop=True)
