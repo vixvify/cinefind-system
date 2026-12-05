@@ -2,7 +2,10 @@ import argparse
 import csv
 from pathlib import Path
 
-from app.catalog import DATA_DIR, DB_PATH, INSERT_MOVIE, connect, initialize, movie_record
+from app.catalog.database import connect, initialize
+from app.catalog.records import movie_record
+from app.catalog.repository import INSERT_MOVIE
+from app.settings import DATA_DIR, DB_PATH
 
 
 def import_catalog(movies_path, credits_path, db_path=DB_PATH):

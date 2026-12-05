@@ -6,8 +6,10 @@ import joblib
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 
-from app.catalog import DB_PATH, FEATURES, connect, feature_text
-from app.recommender.index import MODEL_PATH
+from app.catalog.database import connect
+from app.catalog.records import feature_text
+from app.catalog.repository import FEATURES
+from app.settings import DB_PATH, MAX_FEATURES, MODEL_PATH
 
 
 def build_model(database=DB_PATH, target=MODEL_PATH):
@@ -26,7 +28,7 @@ def build_model(database=DB_PATH, target=MODEL_PATH):
         frequencies = Counter()
         for document in documents():
             frequencies.update(tokenizer(document))
-        vocabulary = [word for word, _ in frequencies.most_common(5000)]
+        vocabulary = [word for word, _ in frequencies.most_common(MAX_FEATURES)]
         del frequencies
         if not vocabulary:
             raise ValueError("Import a non-empty movie catalog before building the model")

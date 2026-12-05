@@ -8,7 +8,8 @@ from unittest.mock import patch
 from fastapi import BackgroundTasks
 
 from app import catalog_routes
-from app.catalog import connect
+from app.catalog import search, selection as catalog_selection
+from app.catalog.database import connect
 from app import tmdb
 from app.recommender.index import RecommendationIndex
 from app.schemas import Selection
@@ -41,9 +42,10 @@ class CatalogIndexTests(unittest.TestCase):
             with connect(self.db) as db:
                 yield db
 
-        patched = patch.object(catalog_routes, "connect", test_connection)
-        patched.start()
-        self.addCleanup(patched.stop)
+        for module in (catalog_routes, search, catalog_selection):
+            patched = patch.object(module, "connect", test_connection)
+            patched.start()
+            self.addCleanup(patched.stop)
 
     def test_search_works_without_credits_and_pages_by_popularity(self):
         self.assertEqual(catalog_routes.search("2020", offset=4)["movies"][0]["id"], 5)
@@ -79,13 +81,13 @@ class CatalogIndexTests(unittest.TestCase):
 
         selection = Selection(movie_ids=[1, 2, 3, 4, 5])
         tasks = BackgroundTasks()
-        with patch.object(catalog_routes, "credit_attempts", {}):
+        with patch.object(catalog_selection, "credit_attempts", {}):
             catalog_routes.prepare_selection(selection, tasks)
             self.assertEqual([task.args for task in tasks.tasks], [(2,), (3,), (4,), (5,)])
             with patch("app.tmdb.details", return_value={
                 "id": 2, "title": "Lunar Film 2", "credits": {"cast": [], "crew": []},
             }):
-                catalog_routes.enrich_credits(2)
+                catalog_selection.enrich_credits(2)
         repeat = BackgroundTasks()
         catalog_routes.prepare_selection(selection, repeat)
         self.assertNotIn((2,), [task.args for task in repeat.tasks])

@@ -5,10 +5,10 @@ import numpy as np
 from scipy.sparse import vstack
 from sklearn.preprocessing import normalize
 
-from app.catalog import DATA_DIR, FEATURES, connect, feature_text
-
-
-MODEL_PATH = DATA_DIR / "recommendations.joblib"
+from app.catalog.database import connect
+from app.catalog.records import feature_text
+from app.catalog.repository import FEATURES
+from app.settings import DB_PATH, MODEL_PATH, VECTOR_CHANGE_BATCH_SIZE
 
 
 class MissingMovie(Exception):
@@ -16,7 +16,7 @@ class MissingMovie(Exception):
 
 
 class RecommendationIndex:
-    def __init__(self, path=MODEL_PATH, database=None):
+    def __init__(self, path=MODEL_PATH, database=DB_PATH):
         self.path = path
         self.database = database
         self.lock = Lock()
@@ -39,8 +39,8 @@ class RecommendationIndex:
         updated = False
         while True:
             changes = db.execute(
-                "SELECT revision, movie_id FROM vector_changes WHERE revision>? ORDER BY revision LIMIT 1000",
-                (self.revision,),
+                "SELECT revision, movie_id FROM vector_changes WHERE revision>? ORDER BY revision LIMIT ?",
+                (self.revision, VECTOR_CHANGE_BATCH_SIZE),
             ).fetchall()
             if not changes:
                 break
@@ -57,8 +57,7 @@ class RecommendationIndex:
             self.delta_vectors = vstack(list(self.delta.values()), format="csr")
 
     def recommend(self, movie_ids, limit):
-        connection = connect(self.database) if self.database else connect()
-        with self.lock, connection as db:
+        with self.lock, connect(self.database) as db:
             db.execute("BEGIN")
             self._snapshot(db)
             selected = []

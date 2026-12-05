@@ -4,6 +4,7 @@ from threading import BoundedSemaphore
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
+from app.settings import TMDB_API_URL, TMDB_MAX_CONCURRENT_REQUESTS, TMDB_SLOT_TIMEOUT_SECONDS, TMDB_TIMEOUT_SECONDS
 
 
 class TmdbUnavailable(Exception):
@@ -16,7 +17,7 @@ GENRES = dict(zip(
      "Fantasy", "History", "Horror", "Music", "Mystery", "Romance", "Science Fiction",
      "TV Movie", "Thriller", "War", "Western"),
 ))
-slots = BoundedSemaphore(5)
+slots = BoundedSemaphore(TMDB_MAX_CONCURRENT_REQUESTS)
 
 
 def request(path, **params):
@@ -29,11 +30,11 @@ def request(path, **params):
         headers["Authorization"] = f"Bearer {token}"
     else:
         params["api_key"] = key
-    url = f"https://api.themoviedb.org/3/{path}?{urlencode(params)}"
-    if not slots.acquire(timeout=2):
+    url = f"{TMDB_API_URL}/{path}?{urlencode(params)}"
+    if not slots.acquire(timeout=TMDB_SLOT_TIMEOUT_SECONDS):
         raise TmdbUnavailable("TMDB request capacity reached")
     try:
-        with urlopen(Request(url, headers=headers), timeout=4) as response:
+        with urlopen(Request(url, headers=headers), timeout=TMDB_TIMEOUT_SECONDS) as response:
             return json.load(response)
     except HTTPError as error:
         if error.code == 404:

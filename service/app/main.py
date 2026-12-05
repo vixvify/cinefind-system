@@ -1,6 +1,7 @@
 from fastapi import FastAPI, HTTPException
 
-from app.catalog import connect, find_movies, initialize
+from app.catalog.database import connect, initialize
+from app.catalog.repository import find_movies
 from app.catalog_routes import router
 from app.recommender.index import MissingMovie, RecommendationIndex
 from app.schemas import RecommendationRequest
