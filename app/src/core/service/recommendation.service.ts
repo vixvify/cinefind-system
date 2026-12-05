@@ -7,12 +7,12 @@ import { RecommendationError } from "../errors/recommendation.error.ts";
 import { parseRecommendationInput } from "../schema/recommendation.schema.ts";
 
 interface Dependencies {
-  loadCatalog(): Promise<Movie[]>;
+  loadMovies(ids: number[]): Promise<Movie[]>;
   source: RecommendationSource;
 }
 
 export function createRecommendationService({
-  loadCatalog,
+  loadMovies,
   source,
 }: Dependencies) {
   return {
@@ -21,14 +21,15 @@ export function createRecommendationService({
       signal: AbortSignal,
     ): Promise<RecommendedMovie[]> {
       const ids = parseRecommendationInput({ movieIds });
-      const catalog = new Map(
-        (await loadCatalog()).map((movie) => [movie.id, movie]),
-      );
-      const selected = ids.map((id) => catalog.get(id));
-      if (selected.some((movie) => !movie))
+      const selected = new Set((await loadMovies(ids)).map(movie => movie.id));
+      if (ids.some(id => !selected.has(id)))
         throw new RecommendationError("INVALID_SELECTION");
 
       const candidates = await source.recommend(ids, RECOMMENDATION_LIMIT, signal);
+      const catalog = new Map(
+        (await loadMovies(candidates.map(candidate => candidate.movieId)))
+          .map(movie => [movie.id, movie]),
+      );
       const selectedIds = new Set(ids);
       const results: RecommendedMovie[] = [];
       const seen = new Set<number>();

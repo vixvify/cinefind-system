@@ -1,12 +1,6 @@
-import { Suspense } from "react";
 import { Analyzing } from "@/components/analyzing";
+import { getFavorites, type FavoriteParams } from "@/lib/favorites.server";
 
-export default function AnalyzingPage() {
-  return (
-    <Suspense
-      fallback={<main className="page loading-page">กำลังเตรียมการค้นพบ…</main>}
-    >
-      <Analyzing />
-    </Suspense>
-  );
+export default async function AnalyzingPage({ searchParams }: { searchParams: FavoriteParams }) {
+  return <Analyzing selected={await getFavorites(searchParams)} />;
 }

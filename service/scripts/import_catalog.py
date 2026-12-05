@@ -1,0 +1,32 @@
+import argparse
+import csv
+
+from app.catalog import DATA_DIR, DB_PATH, INSERT_MOVIE, connect, initialize, movie_record
+
+
+def import_catalog(movies_path, credits_path, db_path=DB_PATH):
+    initialize(db_path)
+    with connect(db_path) as db, movies_path.open(encoding="utf-8-sig", newline="") as movies:
+        reader = csv.DictReader(movies)
+        if not {"id", "title", "genres", "keywords"}.issubset(reader.fieldnames or []):
+            raise ValueError("Expected the TMDB 1M catalog CSV")
+        db.executemany(INSERT_MOVIE, (movie_record(movie) for movie in reader if movie["id"] and movie["title"]))
+        with credits_path.open(encoding="utf-8-sig", newline="") as credits:
+            db.executemany(
+                """INSERT OR IGNORE INTO credits(movie_id, cast, crew)
+                   SELECT id, ?, ? FROM movies WHERE id=?""",
+                ((row["cast"], row["crew"], int(row["movie_id"])) for row in csv.DictReader(credits)),
+            )
+        return db.execute("SELECT COUNT(*) FROM movies").fetchone()[0]
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--movies", type=type(DATA_DIR), default=DATA_DIR / "raw/tmdb_1m_movies.csv")
+    parser.add_argument("--credits", type=type(DATA_DIR), default=DATA_DIR / "raw/tmdb_5000_credits.csv")
+    args = parser.parse_args()
+    print(f"Catalog contains {import_catalog(args.movies, args.credits):,} movies")
+
+
+if __name__ == "__main__":
+    main()

@@ -27,7 +27,7 @@ test("selection is limited to five films", () => {
 test("service sends all five IDs to AI once and keeps ranked unseen movies", async () => {
   const calls: number[][] = [];
   const service = createRecommendationService({
-    loadCatalog: async () => movies,
+    loadMovies: async (ids) => movies.filter(movie => ids.includes(movie.id)),
     source: {
       async recommend(movieIds, limit) {
         calls.push(movieIds);

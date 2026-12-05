@@ -18,6 +18,8 @@ service/models/*.pkl
 service/models/*.joblib
 service/data/raw/
 service/data/processed/
+service/data/catalog.sqlite3*
+service/data/recommendations.joblib
 
 =.DS_Store
 .vscode/

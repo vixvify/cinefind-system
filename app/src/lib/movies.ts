@@ -24,16 +24,19 @@ export {
 
 export type { Genre, Movie, RecommendedMovie };
 
-export function parseSelection(value: string | null, movies: Movie[]): Movie[] {
+export function parseMovieIds(value: string | null): number[] {
   if (!value) return [];
-
-  const rawIds = value
+  const ids = value
     .split(",")
     .map((s) => s.trim())
     .filter((id) => /^\d+$/.test(id))
-    .map(Number);
+    .map(Number)
+    .filter((id) => Number.isSafeInteger(id) && id > 0);
+  return [...new Set(ids)];
+}
 
-  const uniqueIds = Array.from(new Set(rawIds));
+export function parseSelection(value: string | null, movies: Movie[]): Movie[] {
+  const uniqueIds = parseMovieIds(value);
   const movieMap = new Map(movies.map((movie) => [movie.id, movie]));
 
   const result: Movie[] = [];
