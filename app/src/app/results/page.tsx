@@ -1,12 +1,6 @@
-import { Suspense } from "react";
 import { Results } from "@/components/results";
+import { getFavorites, type FavoriteParams } from "@/lib/favorites.server";
 
-export default function ResultsPage() {
-  return (
-    <Suspense
-      fallback={<main className="page loading-page">กำลังเตรียมลิสต์หนังของคุณ…</main>}
-    >
-      <Results />
-    </Suspense>
-  );
+export default async function ResultsPage({ searchParams }: { searchParams: FavoriteParams }) {
+  return <Results selectedMovies={await getFavorites(searchParams)} />;
 }

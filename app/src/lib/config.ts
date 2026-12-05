@@ -9,10 +9,11 @@ export interface ServerConfig {
 }
 
 function resolveDatasetPath(): string {
-  if (process.env.MOVIE_DATASET_PATH) {
-    return path.resolve(process.env.MOVIE_DATASET_PATH);
+  if (process.env.MOVIE_DB_PATH) {
+    return path.resolve(process.env.MOVIE_DB_PATH);
   }
-  return path.resolve(process.cwd(), "..", "service", "data", "raw", "tmdb_5000_movies.csv");
+
+  return path.resolve(process.cwd(), "..", "service", "data", "catalog.db");
 }
 
 export const serverConfig: ServerConfig = {
@@ -28,8 +29,16 @@ export const serverConfig: ServerConfig = {
   get aiServiceUrl(): string {
     const value = process.env.AI_SERVICE_URL?.trim() || "http://127.0.0.1:8000";
     const url = new URL(value);
-    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
-      throw new Error("AI_SERVICE_URL must be an HTTP(S) base URL without credentials, query or fragment.");
+    if (
+      !["http:", "https:"].includes(url.protocol) ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash
+    ) {
+      throw new Error(
+        "AI_SERVICE_URL must be an HTTP(S) base URL without credentials, query or fragment.",
+      );
     }
     return url.toString().replace(/\/$/, "");
   },

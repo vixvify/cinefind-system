@@ -1,59 +1,30 @@
 import "server-only";
-import { readFile, stat } from "node:fs/promises";
-import { serverConfig } from "./config.ts";
-import { parseMovieDataset } from "./dataset.ts";
-import { API_ROUTES } from "../routes/routes.ts";
-import type { Movie } from "../core/domain/movie.ts";
+import { DatabaseSync } from "node:sqlite";
+import { lookupMovies, queryCatalog } from "../infrastructure/repositories/catalog.repository";
+import { serverConfig } from "./config";
+import type { CatalogQuery } from "../core/domain/catalog";
+import type { Movie } from "../core/domain/movie";
+import { API_ROUTES } from "../routes/routes";
 
-interface CachedDataset {
-  filePath: string;
-  mtimeMs: number;
-  size: number;
-  movies: Movie[];
-}
-
-let datasetCache: CachedDataset | null = null;
-
-export async function getDataset(): Promise<Movie[]> {
-  const filePath = serverConfig.datasetPath;
-
+function readCatalog<T>(query: (db: DatabaseSync) => T): T {
+  const db = new DatabaseSync(serverConfig.datasetPath, { readOnly: true });
   try {
-    const fileStat = await stat(filePath);
-
-    if (
-      datasetCache &&
-      datasetCache.filePath === filePath &&
-      datasetCache.mtimeMs === fileStat.mtimeMs &&
-      datasetCache.size === fileStat.size
-    ) {
-      return datasetCache.movies;
-    }
-
-    const fileContent = await readFile(filePath, "utf8");
-    const movies = parseMovieDataset(fileContent);
-
-    datasetCache = {
-      filePath,
-      mtimeMs: fileStat.mtimeMs,
-      size: fileStat.size,
-      movies,
-    };
-
-    return movies;
-  } catch (error) {
-    throw new Error(
-      "Cannot load movie dataset. Check MOVIE_DATASET_PATH and the tmdb_5000_movies.csv file or Docker data mount.",
-      { cause: error },
-    );
+    return query(db);
+  } finally {
+    db.close();
   }
 }
 
-export async function getCatalog(): Promise<Movie[]> {
-  const movies = await getDataset();
-  const hasPosters = serverConfig.hasTmdbCredentials;
+function withPosterFallback(movie: Movie): Movie {
+  return movie.poster || !serverConfig.hasTmdbCredentials
+    ? movie : { ...movie, poster: API_ROUTES.POSTER(movie.id) };
+}
 
-  return movies.map((movie) => ({
-    ...movie,
-    poster: hasPosters ? API_ROUTES.POSTER(movie.id) : null,
-  }));
+export function searchCatalog(query: CatalogQuery = { q: "", genre: "", offset: 0 }) {
+  const page = readCatalog(db => queryCatalog(db, query));
+  return { ...page, movies: page.movies.map(withPosterFallback) };
+}
+
+export async function getMovies(ids: number[]) {
+  return ids.length ? readCatalog(db => lookupMovies(db, ids)).map(withPosterFallback) : [];
 }

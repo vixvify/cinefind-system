@@ -1,13 +1,12 @@
 "use client";
 
 import { useState, useMemo, useCallback } from "react";
-import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Bookmark, RotateCcw } from "lucide-react";
 import {
   SELECTION_LIMIT,
 } from "@/core/constants/movie.constant";
-import { parseSelection } from "@/lib/movies";
+import type { Movie } from "@/core/domain/movie";
 import { buildHomeWithFavoritesUrl } from "@/routes/routes";
 import { Header, Footer } from "./shell";
 import { FeaturedMovieBanner, RecommendedCard } from "./recommendations/recommendation-cards";
@@ -15,16 +14,8 @@ import { RecommendationStatus } from "./recommendations/recommendation-status";
 import { useRecommendations } from "./recommendations/use-recommendations";
 import { PageShell } from "./page-shell";
 import { SelectionRequired } from "./selection-required";
-import { useMovies } from "./catalog-provider";
 
-export function Results() {
-  const movies = useMovies();
-  const searchParams = useSearchParams();
-
-  const selectedMovies = useMemo(() => {
-    return parseSelection(searchParams.get("favorites"), movies);
-  }, [searchParams, movies]);
-
+export function Results({ selectedMovies }: { selectedMovies: Movie[] }) {
   const result = useRecommendations(selectedMovies);
   const recommendations = result.movies;
 

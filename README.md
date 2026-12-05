@@ -14,18 +14,18 @@ CineFind helps you explore the TMDB movie catalog and get recommendations tailor
 
 ## About
 
-CineFind is a movie discovery and recommendation web app. The Next.js frontend in `app/` lets you browse movies and view recommendations. The FastAPI service in `service/` accepts five selected movies in a single request and generates recommendations using a content-based model built from the TMDB 5000 Movie Dataset. The model uses TF-IDF features and cosine similarity.
+CineFind is a movie discovery and recommendation web app. The Next.js app queries a SQLite catalog sourced from TMDB. FastAPI accepts five selected movie IDs in one request and recommends movies using TF-IDF and cosine similarity.
 
 ## Features
 
 - **Discover movies:** Search the catalog by title, release year, or genre.
 - **Choose five favorites:** Select exactly five movies to guide the recommendations.
-- **Explore six recommendations:** View the results after the analysis screen and temporarily save movies you want to revisit during the session.
+- **Explore 11 recommendations:** View the results after the analysis screen and temporarily save movies you want to revisit during the session.
 - **Show TMDB posters:** Add a TMDB credential to display posters. Title cards remain available when a poster or credential is missing.
 
 ## Get started
 
-You need **Node.js 22.18+**, **Python 3.12+**, and npm. The source CSV files are in `service/data/raw/`.
+You need **Node.js 22.18+**, **Python 3.12+**, and npm. Both services use `service/data/catalog.db` by default.
 
 ### Docker Compose
 
@@ -50,7 +50,8 @@ Activate the virtual environment with `source .venv/bin/activate` on macOS/Linux
 
 ```sh
 python -m pip install -r requirements.txt
-python -c "from pathlib import Path; Path('data/processed').mkdir(parents=True, exist_ok=True); Path('models').mkdir(parents=True, exist_ok=True)"
+# If you do not already have a catalog, configure TMDB and run the seeder.
+python -m scripts.seed_movies
 python -m scripts.build_model
 python -m uvicorn app.main:app --reload
 ```
@@ -75,7 +76,7 @@ Open [http://localhost:3000](http://localhost:3000). By default, the app connect
 
 Posters are optional. Copy `app/.env.example` to `app/.env.local`, then set `TMDB_READ_ACCESS_TOKEN` or `TMDB_API_KEY` from [TMDB API settings](https://www.themoviedb.org/settings/api). Keep the credential on the server.
 
-Set `AI_SERVICE_URL` in `app/.env.local` if the AI service runs at another address. Set `MOVIE_DATASET_PATH` if you move `tmdb_5000_movies.csv`. See the [app guide](app/README.md) for more details.
+Set `AI_SERVICE_URL` in `app/.env.local` if FastAPI runs at another address. For a custom SQLite path, set `MOVIE_DB_PATH` for both services. Copy the seeder settings from `service/.env.example` to `service/.env` and add your TMDB read token. `MOVIE_IMPORT_LIMIT` defaults to 100,000.
 
 ```text
 app/       Next.js web app, API routes, and recommendation UI
@@ -96,4 +97,4 @@ npm run build
 
 ## License
 
-Licensed under the [MIT License](LICENSE). Movie data comes from the [TMDB 5000 Movie Dataset](https://www.kaggle.com/datasets/tmdb/tmdb-movie-metadata).
+Licensed under the [MIT License](LICENSE). Movie data comes from [TMDB](https://www.themoviedb.org/).

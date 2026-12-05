@@ -3,6 +3,7 @@
 import { useRef, type MouseEvent } from "react";
 import Link from "next/link";
 import { APP_ROUTES } from "@/routes/routes";
+import { RECOMMENDATION_LIMIT } from "@/core/constants/movie.constant";
 import {
   ArrowUpRight,
   Clapperboard,
@@ -90,7 +91,7 @@ export function Header() {
           <Film />
           <div>
             <h3>03 — ค้นพบเรื่องโปรดเรื่องใหม่</h3>
-            <p>รับลิสต์หนัง 6 เรื่อง พร้อมเหตุผลที่น่าจะถูกใจคุณ</p>
+            <p>รับลิสต์หนัง {RECOMMENDATION_LIMIT} เรื่อง พร้อมเหตุผลที่น่าจะถูกใจคุณ</p>
           </div>
         </div>
 
