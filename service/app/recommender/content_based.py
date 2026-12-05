@@ -5,6 +5,11 @@ import joblib
 import numpy as np
 from sklearn.metrics.pairwise import cosine_similarity
 
+from app.recommender.mmr import select_diverse
+
+
+CANDIDATE_LIMIT = 100
+
 
 class ContentBasedRecommender:
     def __init__(self, vectors_path: Path, movie_ids_path: Path):
@@ -22,13 +27,16 @@ class ContentBasedRecommender:
 
         preference = np.asarray(self._vectors[selected_indices].mean(axis=0))
         scores = cosine_similarity(preference, self._vectors).ravel()
-        selected = set(movie_ids)
-        candidates = (
-            (int(self._movie_ids[index]), scores[index])
-            for index in scores.argsort()[::-1]
-        )
-        unseen = ((movie_id, score) for movie_id, score in candidates if movie_id not in selected)
+        excluded = set(selected_indices)
+        by_relevance = scores.argsort(kind="stable")[::-1]
+        candidates = list(islice((index for index in by_relevance if index not in excluded), CANDIDATE_LIMIT))
+        if not candidates:
+            return {}
+
+        relevance = scores[candidates]
+        similarity = cosine_similarity(self._vectors[candidates])
+        selected = select_diverse(relevance, similarity, limit)
         return {
-            movie_id: round(float(score), 3)
-            for movie_id, score in islice(unseen, limit)
+            int(self._movie_ids[candidates[position]]): round(float(relevance[position]), 3)
+            for position in selected
         }

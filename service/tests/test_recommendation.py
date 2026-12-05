@@ -49,3 +49,21 @@ class RecommendationLookupTest(unittest.TestCase):
             self.assertEqual([row["movie_id"] for row in rows], list(range(6, 17)))
             self.assertEqual(rows[0], {"movie_id": 6, "title": "Film 6", "score": 1.0})
             self.assertEqual(queries, ["SELECT id, title FROM movies WHERE id IN (6,7,8,9,10,11,12,13,14,15,16)"])
+
+    def test_mmr_promotes_diversity_within_the_top_100_only(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            vectors = root / "vectors.pkl"
+            ids = root / "ids.npy"
+            duplicate = [0.95, np.sqrt(1 - 0.95**2), 0, 0]
+            diverse = [0.93, 0, np.sqrt(1 - 0.93**2), 0]
+            outside_pool = [0.925, 0, 0, np.sqrt(1 - 0.925**2)]
+            joblib.dump(csr_matrix([[1, 0, 0, 0]] * 6 + [duplicate] * 98 + [diverse, outside_pool]), vectors)
+            np.save(ids, np.arange(1, 107))
+
+            ranked = ContentBasedRecommender(vectors, ids).rank([1, 2, 3, 4, 5], limit=11)
+
+            self.assertEqual(len(ranked), 11)
+            self.assertEqual(list(ranked)[:3], [6, 104, 105])
+            self.assertEqual(ranked[105], 0.93)
+            self.assertNotIn(106, ranked)
