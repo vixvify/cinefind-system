@@ -5,6 +5,8 @@ export const APP_ROUTES = {
 } as const;
 
 export const API_ROUTES = {
+  CATALOG: "/api/catalog",
+  CATALOG_SELECTION: "/api/catalog/selection",
   RECOMMENDATIONS: "/api/recommendations",
   POSTER: (id: number | string) => `/api/posters/${id}`,
 } as const;

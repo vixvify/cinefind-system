@@ -1,23 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Movie } from "@/core/domain/movie";
+import { catalogPageSchema, SEARCH_QUERY_LIMIT, type CatalogPage } from "@/core/schema/catalog.schema";
+import { API_ROUTES } from "@/routes/routes";
 
-export interface CatalogPage {
-  movies: Movie[];
-  nextOffset: number | null;
-}
+const SEARCH_DEBOUNCE_MS = 250;
 
 async function loadPage(key: string, offset: number, signal?: AbortSignal): Promise<CatalogPage> {
   const params = new URLSearchParams(key);
   params.set("offset", String(offset));
-  const response = await fetch(`/api/catalog?${params}`, { signal });
+  const response = await fetch(`${API_ROUTES.CATALOG}?${params}`, { signal });
   if (!response.ok) throw new Error("Catalog unavailable");
-  return response.json();
+  return catalogPageSchema.parse(await response.json());
 }
 
 export function useCatalogSearch(query: string, genre: string, initial: CatalogPage) {
-  const key = new URLSearchParams({ q: query.trim().slice(0, 120), genre }).toString();
+  const key = new URLSearchParams({ q: query.trim().slice(0, SEARCH_QUERY_LIMIT), genre }).toString();
   const [state, setState] = useState<{ key: string; page: CatalogPage }>();
   const [failedKey, setFailedKey] = useState<string>();
   const [loadingMore, setLoadingMore] = useState(false);
@@ -40,7 +38,7 @@ export function useCatalogSearch(query: string, genre: string, initial: CatalogP
           if (!controller.signal.aborted) setFailedKey(key);
         },
       );
-    }, 250);
+    }, SEARCH_DEBOUNCE_MS);
     return () => {
       clearTimeout(timer);
       controller.abort();

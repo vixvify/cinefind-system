@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { SELECTION_LIMIT } from "@/core/constants/movie.constant";
 import type { Movie } from "@/core/domain/movie";
-import type { RecommendationResult } from "@/core/domain/recommendation";
+import { recommendationResultSchema } from "@/core/schema/recommendation.schema";
 import { API_ROUTES } from "@/routes/routes";
 import { useRecommendationCache } from "./recommendation-provider";
 
@@ -46,11 +46,11 @@ export function useRecommendations(selected: Movie[]) {
               "ยังเชื่อมต่อระบบแนะนำหนังไม่ได้ ลองอีกครั้งได้เลย",
           );
         }
-        const data: RecommendationResult = await response.json();
-        if (!Array.isArray(data.recommendations))
+        const result = recommendationResultSchema.safeParse(await response.json());
+        if (!result.success)
           throw new Error("ยังอ่านผลแนะนำไม่ได้ กรุณาลองอีกครั้ง");
         if (!controller.signal.aborted)
-          saveResult({ key, movies: data.recommendations });
+          saveResult({ key, movies: result.data.recommendations });
       } catch (error) {
         if (!controller.signal.aborted) {
           setRequestState({

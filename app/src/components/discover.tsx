@@ -1,63 +1,21 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowRight, Check, Plus, Search, X } from "lucide-react";
-import {
-  browseGenres,
-  genreLabels,
-  SELECTION_LIMIT,
-} from "@/core/constants/movie.constant";
+import { ArrowDown, ArrowRight, Search } from "lucide-react";
+import { SELECTION_LIMIT } from "@/core/constants/movie.constant";
 import type { Genre } from "@/core/domain/genre";
 import type { Movie } from "@/core/domain/movie";
-import { buildAnalyzingUrl } from "@/routes/routes";
+import { API_ROUTES, buildAnalyzingUrl } from "@/routes/routes";
 import { Header, Footer } from "./shell";
 import { Poster } from "./poster";
-import { useCatalogSearch, type CatalogPage } from "./use-catalog-search";
+import { useCatalogSearch } from "./use-catalog-search";
+import type { CatalogPage } from "@/core/schema/catalog.schema";
+import { CatalogFilters } from "./discovery/catalog-filters";
+import { MovieCard } from "./discovery/movie-card";
+import { SelectionDock } from "./discovery/selection-dock";
 
-interface MovieCardProps {
-  movie: Movie;
-  isSelected: boolean;
-  isDisabled: boolean;
-  onToggle: (movie: Movie) => void;
-  eagerPoster: boolean;
-}
-
-function MovieCard({
-  movie,
-  isSelected,
-  isDisabled,
-  onToggle,
-  eagerPoster,
-}: MovieCardProps) {
-  return (
-    <button
-      type="button"
-      className={`movie-card ${isSelected ? "selected" : ""}`}
-      aria-label={`${isSelected ? "นำออก" : "เลือก"} ${movie.title}`}
-      aria-pressed={isSelected}
-      disabled={isDisabled}
-      onClick={() => onToggle(movie)}
-    >
-      <div className="movie-image">
-        <Poster movie={movie} eager={eagerPoster} />
-        <span className="select-mark">
-          {isSelected ? (
-            <Check size={18} strokeWidth={3} />
-          ) : (
-            <Plus size={19} />
-          )}
-        </span>
-      </div>
-      <h3>{movie.title}</h3>
-      <div className="movie-meta">
-        {movie.year && <span>{movie.year}</span>}
-        {movie.year && movie.genres.length > 0 && <span>·</span>}
-        {movie.genres.length > 0 && <span>{genreLabels[movie.genres[0]]}</span>}
-      </div>
-    </button>
-  );
-}
+const EAGER_POSTER_COUNT = 6;
 
 export function Discover({ initialCatalog, favorites }: { initialCatalog: CatalogPage; favorites: Movie[] }) {
   const router = useRouter();
@@ -95,7 +53,7 @@ export function Discover({ initialCatalog, favorites }: { initialCatalog: Catalo
     setPreparing(true);
     setPrepareFailed(false);
     try {
-      const response = await fetch("/api/catalog/selection", {
+      const response = await fetch(API_ROUTES.CATALOG_SELECTION, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ movieIds: selectedIds }),
@@ -108,10 +66,7 @@ export function Discover({ initialCatalog, favorites }: { initialCatalog: Catalo
     }
   }
 
-  const heroMovies = useMemo(() => {
-    const movies = initialCatalog.movies;
-    return [movies[3], movies[0], movies[5]].filter(Boolean);
-  }, [initialCatalog]);
+  const heroMovies = [3, 0, 5].map(index => initialCatalog.movies[index]).filter(Boolean);
 
   return (
     <>
@@ -155,49 +110,12 @@ export function Discover({ initialCatalog, favorites }: { initialCatalog: Catalo
             </span>
           </div>
 
-          <div className="catalog-tools">
-            <div className="genre-tabs" aria-label="กรองตามแนวหนัง">
-              <button
-                type="button"
-                aria-pressed={selectedGenre === "all"}
-                className={selectedGenre === "all" ? "active" : ""}
-                onClick={() => setSelectedGenre("all")}
-              >
-                ทั้งหมด
-              </button>
-              {browseGenres.map((item) => (
-                <button
-                  type="button"
-                  key={item}
-                  aria-pressed={selectedGenre === item}
-                  className={selectedGenre === item ? "active" : ""}
-                  onClick={() => setSelectedGenre(item)}
-                >
-                  {genreLabels[item]}
-                </button>
-              ))}
-            </div>
-
-            <label className="search-box">
-              <Search size={17} />
-              <input
-                aria-label="ค้นหาชื่อหนัง"
-                placeholder="ค้นหาชื่อหนัง..."
-                value={searchQuery}
-                maxLength={120}
-                onChange={(event) => setSearchQuery(event.target.value)}
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  aria-label="ล้างคำค้น"
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </label>
-          </div>
+          <CatalogFilters
+            selectedGenre={selectedGenre}
+            searchQuery={searchQuery}
+            setSelectedGenre={setSelectedGenre}
+            setSearchQuery={setSearchQuery}
+          />
 
           <div className="movie-grid mt-6" aria-busy={!search.page && !search.failed}>
             {search.page?.movies.map((movie, index) => {
@@ -211,7 +129,7 @@ export function Discover({ initialCatalog, favorites }: { initialCatalog: Catalo
                   isSelected={isSelected}
                   isDisabled={isDisabled}
                   onToggle={toggleMovie}
-                  eagerPoster={index < 6}
+                  eagerPoster={index < EAGER_POSTER_COUNT}
                 />
               );
             })}
@@ -255,54 +173,13 @@ export function Discover({ initialCatalog, favorites }: { initialCatalog: Catalo
         <Footer />
       </main>
 
-      <section className="selection-dock" aria-label="หนังที่เลือก">
-        <div className="dock-inner">
-          <div className="dock-intro">
-            <h3 aria-live="polite">
-              {isSelectionReady
-                ? "ครบ 5 เรื่องแล้ว"
-                : `เลือกอีก ${SELECTION_LIMIT - selectedIds.length} เรื่อง`}
-            </h3>
-          </div>
-
-          <div className="selected-slots">
-            {Array.from({ length: SELECTION_LIMIT }, (_, index) => {
-              const movie = selectedMovies[index];
-              return movie ? (
-                <button
-                  type="button"
-                  key={movie.id}
-                  className="selected-slot filled"
-                  onClick={() => toggleMovie(movie)}
-                  disabled={preparing}
-                  aria-label={`นำ ${movie.title} ออกจากรายการ`}
-                  title={`นำ ${movie.title} ออก`}
-                >
-                  <Poster movie={movie} />
-                  <span className="slot-remove">
-                    <X size={12} />
-                  </span>
-                </button>
-              ) : (
-                <div key={`empty-${index}`} className="selected-slot">
-                  <Plus size={16} />
-                  <span>0{index + 1}</span>
-                </div>
-              );
-            })}
-          </div>
-
-          <button
-            type="button"
-            className="primary-button discover-button"
-            disabled={!isSelectionReady || preparing}
-            onClick={handleProceed}
-          >
-            {preparing ? "กำลังเตรียมรายการ…" : "ถัดไป"} <ArrowRight size={17} />
-          </button>
-          {prepareFailed && <p role="alert" className="text-sm">เตรียมรายการไม่สำเร็จ ลองอีกครั้ง</p>}
-        </div>
-      </section>
+      <SelectionDock
+        selectedMovies={selectedMovies}
+        preparing={preparing}
+        prepareFailed={prepareFailed}
+        toggleMovie={toggleMovie}
+        handleProceed={handleProceed}
+      />
     </>
   );
 }
