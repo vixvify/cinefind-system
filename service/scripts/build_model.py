@@ -1,4 +1,5 @@
 import os
+from collections import Counter
 from tempfile import NamedTemporaryFile
 
 import joblib
@@ -11,17 +12,26 @@ from app.recommender.index import MODEL_PATH
 
 def build_model(database=DB_PATH, target=MODEL_PATH):
     ids = []
-    vectorizer = TfidfVectorizer(max_features=5000, dtype=np.float32)
+    tokenizer = TfidfVectorizer().build_analyzer()
     with connect(database) as db:
         db.execute("BEGIN")
         revision = db.execute("SELECT COALESCE(MAX(revision), 0) FROM vector_changes").fetchone()[0]
 
-        def documents():
+        def documents(collect_ids=False):
             for row in db.execute(f"{FEATURES} WHERE m.adult=0 ORDER BY m.id"):
-                ids.append(row["id"])
+                if collect_ids:
+                    ids.append(row["id"])
                 yield feature_text(row)
 
-        vectors = vectorizer.fit_transform(documents())
+        frequencies = Counter()
+        for document in documents():
+            frequencies.update(tokenizer(document))
+        vocabulary = [word for word, _ in frequencies.most_common(5000)]
+        del frequencies
+        if not vocabulary:
+            raise ValueError("Import a non-empty movie catalog before building the model")
+        vectorizer = TfidfVectorizer(vocabulary=vocabulary, dtype=np.float32)
+        vectors = vectorizer.fit_transform(documents(collect_ids=True))
 
     target.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(dir=target.parent, delete=False) as temporary:

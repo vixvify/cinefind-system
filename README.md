@@ -14,24 +14,28 @@ CineFind helps you explore the TMDB movie catalog and get recommendations tailor
 
 ## About
 
-CineFind is a movie discovery and recommendation web app. The Next.js frontend in `app/` lets you browse movies and view recommendations. The FastAPI service in `service/` accepts five selected movies in a single request and generates recommendations using a content-based model built from the TMDB 5000 Movie Dataset. The model uses TF-IDF features and cosine similarity.
+CineFind is a movie discovery and recommendation web app. The Next.js app in `app/` uses the FastAPI service in `service/` to search a SQLite catalog and get recommendations from five selected movies. The catalog combines the million-movie CSV with available cast and crew data. The model uses TF-IDF features and cosine similarity.
 
 ## Features
 
 - **Discover movies:** Search the catalog by title, release year, or genre.
 - **Choose five favorites:** Select exactly five movies to guide the recommendations.
 - **Explore six recommendations:** View the results after the analysis screen and temporarily save movies you want to revisit during the session.
-- **Show TMDB posters:** Add a TMDB credential to display posters. Title cards remain available when a poster or credential is missing.
+- **Find movies beyond the catalog:** With a TMDB credential, search automatically includes additional matches. Selecting a new title adds it to the catalog, and the service fills in missing credits on demand.
+- **See movie posters:** Posters stored in the catalog work without an API key. Missing images use title cards.
 
 ## Get started
 
-You need **Node.js 22.18+**, **Python 3.12+**, and npm. The source CSV files are in `service/data/raw/`.
+Place `tmdb_1m_movies.csv` and `tmdb_5000_credits.csv` in `service/data/raw/`. The large movie CSV is kept outside Git. For a local setup, use **Node.js 22.18+**, **Python 3.12+**, and npm.
 
 ### Docker Compose
 
-First, generate the model files using the [service setup steps](#run-the-services-locally). Then run this command from the repository root:
+Run from the repository root to import the catalog and build the initial model:
 
 ```sh
+docker compose build service
+docker compose run --rm service python -m scripts.import_catalog
+docker compose run --rm service python -m scripts.build_model
 docker compose up --build
 ```
 
@@ -39,7 +43,7 @@ Open [http://localhost:3000](http://localhost:3000). The API documentation is at
 
 ### Run the services locally
 
-In the first terminal, set up the Python service and generate the model files. Repeat the model build whenever the source data changes:
+In the first terminal, set up the Python service, import the CSVs, and build the initial model:
 
 ```sh
 cd service
@@ -50,7 +54,7 @@ Activate the virtual environment with `source .venv/bin/activate` on macOS/Linux
 
 ```sh
 python -m pip install -r requirements.txt
-python -c "from pathlib import Path; Path('data/processed').mkdir(parents=True, exist_ok=True); Path('models').mkdir(parents=True, exist_ok=True)"
+python -m scripts.import_catalog
 python -m scripts.build_model
 python -m uvicorn app.main:app --reload
 ```
@@ -73,15 +77,21 @@ Open [http://localhost:3000](http://localhost:3000). By default, the app connect
 
 ## Configuration
 
-Posters are optional. Copy `app/.env.example` to `app/.env.local`, then set `TMDB_READ_ACCESS_TOKEN` or `TMDB_API_KEY` from [TMDB API settings](https://www.themoviedb.org/settings/api). Keep the credential on the server.
+Set `TMDB_READ_ACCESS_TOKEN` or `TMDB_API_KEY` in the Python service environment to enable automatic search fallback and credit enrichment. With Docker Compose, set it in the repository root `.env`. For local development you can set it in the shell or place it in `service/.env` and start Uvicorn with `--env-file .env`. Get a credential from TMDB. [TMDB API settings](https://www.themoviedb.org/settings/api)
 
-Set `AI_SERVICE_URL` in `app/.env.local` if the AI service runs at another address. Set `MOVIE_DATASET_PATH` if you move `tmdb_5000_movies.csv`. See the [app guide](app/README.md) for more details.
+Set `AI_SERVICE_URL` in `app/.env.local` if the Python service runs at another address.
 
 ```text
 app/       Next.js web app, API routes, and recommendation UI
 service/   FastAPI service, movie data, and recommendation model
 compose.yaml
 ```
+
+## Refresh the model
+
+The service applies the current TF-IDF weights to newly added movies and to movies whose credits have been filled in. These changes appear in recommendations without a full rebuild.
+
+After a large catalog import, run `python -m scripts.build_model` from `service/` as a separate job. It learns new weights across the catalog and atomically replaces the model snapshot when the build finishes. Keep both `service/data/catalog.sqlite3` and `service/data/recommendations.joblib` on persistent storage.
 
 ## Checks
 
@@ -93,6 +103,8 @@ npm run lint
 npm run typecheck
 npm run build
 ```
+
+Run the catalog and index tests from `service/` with `python -m unittest discover -s tests -v`.
 
 ## License
 

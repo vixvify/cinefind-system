@@ -11,7 +11,17 @@ def import_catalog(movies_path, credits_path, db_path=DB_PATH):
         reader = csv.DictReader(movies)
         if not {"id", "title", "genres", "keywords"}.issubset(reader.fieldnames or []):
             raise ValueError("Expected the TMDB 1M catalog CSV")
+        db.execute("BEGIN IMMEDIATE")
+        empty = not db.execute("SELECT 1 FROM movies LIMIT 1").fetchone()
+        if empty:
+            trigger = db.execute(
+                "SELECT sql FROM sqlite_master WHERE name='movie_search_insert'"
+            ).fetchone()[0]
+            db.execute("DROP TRIGGER movie_search_insert")
         db.executemany(INSERT_MOVIE, (movie_record(movie) for movie in reader if movie["id"] and movie["title"]))
+        if empty:
+            db.execute("INSERT INTO titles(titles) VALUES('rebuild')")
+            db.execute(trigger)
         with credits_path.open(encoding="utf-8-sig", newline="") as credits:
             db.executemany(
                 """INSERT OR IGNORE INTO credits(movie_id, cast, crew)

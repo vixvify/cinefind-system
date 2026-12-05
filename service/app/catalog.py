@@ -108,13 +108,14 @@ def search_movies(db, query, genre, offset, limit):
     params = []
     if query:
         query = query.casefold()
+        phrase = '"' + query.replace('"', '""') + '"'
         if len(query) == 4 and query.isascii() and query.isdigit():
-            conditions.append("m.year=?")
-            params.append(int(query))
+            conditions.append("(m.year=? OR m.id IN (SELECT rowid FROM titles WHERE titles MATCH ?))")
+            params.extend((int(query), phrase))
         elif len(query) >= 3:
             source = "titles JOIN movies m ON m.id=titles.rowid"
             conditions.append("titles MATCH ?")
-            params.append('"' + query.replace('"', '""') + '"')
+            params.append(phrase)
         else:
             conditions.append("instr(m.search_title, ?) > 0")
             params.append(query)
