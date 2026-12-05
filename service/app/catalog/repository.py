@@ -32,7 +32,7 @@ def search_movies(db, query, genre, offset, limit):
             conditions.append("(m.year=? OR m.id IN (SELECT rowid FROM titles WHERE titles MATCH ?))")
             params.extend((int(query), phrase))
         elif len(query) >= 3:
-            source = "titles JOIN movies m ON m.id=titles.rowid"
+            source = "titles CROSS JOIN movies m ON m.id=titles.rowid"
             conditions.append("titles MATCH ?")
             params.append(phrase)
         else:
