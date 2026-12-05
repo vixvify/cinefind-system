@@ -16,6 +16,7 @@ import { MovieCard } from "./discovery/movie-card";
 import { SelectionDock } from "./discovery/selection-dock";
 
 const EAGER_POSTER_COUNT = 6;
+const HERO_POSTER_POSITIONS = [3, 0, 5];
 
 export function Discover({ initialCatalog, favorites }: { initialCatalog: CatalogPage; favorites: Movie[] }) {
   const router = useRouter();
@@ -66,7 +67,7 @@ export function Discover({ initialCatalog, favorites }: { initialCatalog: Catalo
     }
   }
 
-  const heroMovies = [3, 0, 5].map(index => initialCatalog.movies[index]).filter(Boolean);
+  const heroMovies = HERO_POSTER_POSITIONS.map(index => initialCatalog.movies[index]).filter(Boolean);
 
   return (
     <>
@@ -77,7 +78,7 @@ export function Discover({ initialCatalog, favorites }: { initialCatalog: Catalo
             <h1>
               คืนนี้ <em>ดูอะไรดี?</em>
             </h1>
-            <p>เลือกหนังที่ชอบ 5 เรื่อง แล้วเจอเรื่องใหม่ที่ใช่</p>
+            <p>เลือกหนังที่ชอบ {SELECTION_LIMIT} เรื่อง แล้วเจอเรื่องใหม่ที่ใช่</p>
           </div>
 
           <div className="hero-art" aria-hidden="true">

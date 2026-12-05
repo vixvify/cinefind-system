@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 
 export const metadata: Metadata = {
   title: "cinefind — หนังเรื่องถัดไปที่ใช่สำหรับคุณ",
-  description: "เลือกหนังที่คุณรัก 5 เรื่อง แล้วค้นพบหนังเรื่องโปรดเรื่องถัดไปกับ cinefind — UI demo",
+  description: "เลือกหนังที่คุณรัก แล้วค้นพบหนังเรื่องโปรดเรื่องถัดไปกับ cinefind",
 };
 
 export default function RootLayout({
