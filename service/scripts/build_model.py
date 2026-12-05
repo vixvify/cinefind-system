@@ -34,7 +34,7 @@ def build_model(database=DB_PATH, target=MODEL_PATH):
         vectors = vectorizer.fit_transform(documents(collect_ids=True))
 
     target.parent.mkdir(parents=True, exist_ok=True)
-    with NamedTemporaryFile(dir=target.parent, delete=False) as temporary:
+    with NamedTemporaryFile(dir=target.parent, prefix=".recommendations-", suffix=".tmp", delete=False) as temporary:
         temporary_path = temporary.name
     try:
         joblib.dump(
