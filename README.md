@@ -41,6 +41,8 @@ docker compose up --build
 
 Open [http://localhost:3000](http://localhost:3000). The API documentation is at [http://localhost:8000/docs](http://localhost:8000/docs).
 
+For local edits, use `docker compose up --watch` to sync source changes. Set `CINEFIND_WEB_PORT` or `CINEFIND_SERVICE_PORT` in the root `.env` to change the published ports.
+
 ### Run the services locally
 
 In the first terminal, set up the Python service, import the CSVs, and build the initial model:
@@ -105,6 +107,7 @@ npm run build
 ```
 
 Run the catalog and index tests from `service/` with `python -m unittest discover -s tests -v`.
+For notebook exploration, install `service/requirements-dev.txt` in the Python environment.
 
 ## License
 

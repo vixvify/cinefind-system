@@ -2,15 +2,24 @@ services:
   app:
     build: ./app
     ports:
-      - "3000:3000"
+      - "${CINEFIND_WEB_PORT:-3000}:3000"
     environment:
       AI_SERVICE_URL: http://service:8000
-    volumes:
-      - ./app:/app
-      - /app/node_modules
+      AI_SERVICE_TIMEOUT_MS: ${AI_SERVICE_TIMEOUT_MS:-10000}
+      TMDB_READ_ACCESS_TOKEN: ${TMDB_READ_ACCESS_TOKEN:-}
+      TMDB_API_KEY: ${TMDB_API_KEY:-}
     depends_on:
-      - service
-    command: npm run dev -- --hostname 0.0.0.0
+      service:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: sync
+          path: ./app/src
+          target: /app/src
+        - action: rebuild
+          path: ./app/package-lock.json
+        - action: rebuild
+          path: ./app/package.json
 
   service:
     build: ./service
@@ -18,7 +27,27 @@ services:
       TMDB_READ_ACCESS_TOKEN: ${TMDB_READ_ACCESS_TOKEN:-}
       TMDB_API_KEY: ${TMDB_API_KEY:-}
     ports:
-      - "8000:8000"
+      - "${CINEFIND_SERVICE_PORT:-8000}:8000"
     volumes:
-      - ./service:/app
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir app
+      - ./service/data:/app/data
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import os
+          from urllib.request import urlopen
+          with urlopen(f"http://127.0.0.1:{os.environ['UVICORN_PORT']}/health", timeout=2):
+              pass
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./service/app
+          target: /app/app
+          ignore: ["**/__pycache__/"]
+        - action: rebuild
+          path: ./service/requirements.txt
