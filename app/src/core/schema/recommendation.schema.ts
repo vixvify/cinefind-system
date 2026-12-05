@@ -1,40 +1,33 @@
+import { z } from "zod";
 import { SELECTION_LIMIT } from "../constants/movie.constant.ts";
 import type { SimilarMovie } from "../domain/recommendation.ts";
 import { RecommendationError } from "../errors/recommendation.error.ts";
+import { movieIdSchema, movieSchema } from "./movie.schema.ts";
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+const selectionSchema = z.object({
+  movieIds: z.array(movieIdSchema).length(SELECTION_LIMIT)
+    .refine(ids => new Set(ids).size === ids.length),
+});
+
+const scoreSchema = z.number().min(0).max(1);
+const aiMovieSchema = z.object({
+  movie_id: movieIdSchema,
+  title: z.string().min(1).max(1000).refine(title => title.trim().length > 0),
+  score: scoreSchema,
+});
+
+export const recommendationResultSchema = z.object({
+  recommendations: z.array(movieSchema.extend({ score: scoreSchema, reason: z.string() })),
+});
 
 export function parseRecommendationInput(value: unknown): number[] {
-  const ids = isRecord(value) ? value.movieIds : undefined;
-  if (
-    !Array.isArray(ids) || ids.length !== SELECTION_LIMIT ||
-    !ids.every(id => typeof id === "number" && Number.isSafeInteger(id) && id > 0) ||
-    new Set(ids).size !== SELECTION_LIMIT
-  ) {
-    throw new RecommendationError("INVALID_SELECTION");
-  }
-  return ids;
+  const result = selectionSchema.safeParse(value);
+  if (!result.success) throw new RecommendationError("INVALID_SELECTION");
+  return result.data.movieIds;
 }
 
 export function parseAiRecommendations(value: unknown, limit: number): SimilarMovie[] {
-  if (
-    !isRecord(value) ||
-    !Array.isArray(value.recommendations) || value.recommendations.length > limit
-  ) {
-    throw new RecommendationError("INVALID_AI_RESPONSE");
-  }
-
-  return value.recommendations.map(item => {
-    if (
-      !isRecord(item) || typeof item.movie_id !== "number" ||
-      !Number.isSafeInteger(item.movie_id) || item.movie_id <= 0 ||
-      typeof item.title !== "string" || !item.title.trim() || item.title.length > 1000 ||
-      typeof item.score !== "number" || !Number.isFinite(item.score) || item.score < 0 || item.score > 1
-    ) {
-      throw new RecommendationError("INVALID_AI_RESPONSE");
-    }
-    return { movieId: item.movie_id, title: item.title, score: item.score };
-  });
+  const result = z.object({ recommendations: z.array(aiMovieSchema).max(limit) }).safeParse(value);
+  if (!result.success) throw new RecommendationError("INVALID_AI_RESPONSE");
+  return result.data.recommendations.map(({ movie_id, title, score }) => ({ movieId: movie_id, title, score }));
 }
