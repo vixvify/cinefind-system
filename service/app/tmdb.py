@@ -4,7 +4,13 @@ from threading import BoundedSemaphore
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
-from app.settings import TMDB_API_URL, TMDB_MAX_CONCURRENT_REQUESTS, TMDB_SLOT_TIMEOUT_SECONDS, TMDB_TIMEOUT_SECONDS
+
+from app.settings import (
+    TMDB_API_URL,
+    TMDB_MAX_CONCURRENT_REQUESTS,
+    TMDB_SLOT_TIMEOUT_SECONDS,
+    TMDB_TIMEOUT_SECONDS,
+)
 
 
 class TmdbUnavailable(Exception):

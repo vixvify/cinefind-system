@@ -1,3 +1,5 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, HTTPException
 
 from app.catalog.database import connect, initialize
@@ -7,8 +9,13 @@ from app.recommender.index import MissingMovie, RecommendationIndex
 from app.schemas import RecommendationRequest
 
 
-initialize()
-app = FastAPI(title="CineFind AI", version="2.0.0")
+@asynccontextmanager
+async def lifespan(_app):
+    initialize()
+    yield
+
+
+app = FastAPI(title="CineFind AI", version="2.0.0", lifespan=lifespan)
 app.include_router(router)
 recommender = RecommendationIndex()
 
