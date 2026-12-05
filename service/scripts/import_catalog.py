@@ -1,5 +1,6 @@
 import argparse
 import csv
+from pathlib import Path
 
 from app.catalog import DATA_DIR, DB_PATH, INSERT_MOVIE, connect, initialize, movie_record
 
@@ -22,8 +23,8 @@ def import_catalog(movies_path, credits_path, db_path=DB_PATH):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--movies", type=type(DATA_DIR), default=DATA_DIR / "raw/tmdb_1m_movies.csv")
-    parser.add_argument("--credits", type=type(DATA_DIR), default=DATA_DIR / "raw/tmdb_5000_credits.csv")
+    parser.add_argument("--movies", type=Path, default=DATA_DIR / "raw/tmdb_1m_movies.csv")
+    parser.add_argument("--credits", type=Path, default=DATA_DIR / "raw/tmdb_5000_credits.csv")
     args = parser.parse_args()
     print(f"Catalog contains {import_catalog(args.movies, args.credits):,} movies")
 

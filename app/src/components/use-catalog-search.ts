@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Movie } from "@/core/domain/movie";
 
 export interface CatalogPage {
@@ -22,13 +22,13 @@ export function useCatalogSearch(query: string, genre: string, initial: CatalogP
   const [failedKey, setFailedKey] = useState<string>();
   const [loadingMore, setLoadingMore] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const pendingMore = useRef<AbortController | null>(null);
   const isInitial = !query.trim() && !genre;
   const page = state?.key === key ? state.page : isInitial ? initial : undefined;
 
   useEffect(() => {
-    if (isInitial) return;
     const controller = new AbortController();
-    const timer = setTimeout(() => {
+    const timer = isInitial ? undefined : setTimeout(() => {
       loadPage(key, 0, controller.signal).then(
         page => {
           if (!controller.signal.aborted) {
@@ -44,23 +44,27 @@ export function useCatalogSearch(query: string, genre: string, initial: CatalogP
     return () => {
       clearTimeout(timer);
       controller.abort();
+      pendingMore.current?.abort();
+      pendingMore.current = null;
     };
   }, [key, isInitial, attempt]);
 
   async function loadMore() {
-    if (loadingMore || !page || page.nextOffset === null) return;
+    if (pendingMore.current || !page || page.nextOffset === null) return;
+    const controller = new AbortController();
+    pendingMore.current = controller;
     setLoadingMore(true);
     try {
-      const next = await loadPage(key, page.nextOffset);
-      setState(current => {
-        if (current && current.key !== key && current.page !== page && !isInitial) return current;
-        const seen = new Set(page.movies.map(movie => movie.id));
-        return { key, page: { ...next, movies: [...page.movies, ...next.movies.filter(movie => !seen.has(movie.id))] } };
-      });
+      const next = await loadPage(key, page.nextOffset, controller.signal);
+      if (controller.signal.aborted) return;
+      const seen = new Set(page.movies.map(movie => movie.id));
+      const movies = [...page.movies, ...next.movies.filter(movie => !seen.has(movie.id))];
+      setState({ key, page: { ...next, movies } });
       setFailedKey(undefined);
     } catch {
-      setFailedKey(key);
+      if (!controller.signal.aborted) setFailedKey(key);
     } finally {
+      if (pendingMore.current === controller) pendingMore.current = null;
       setLoadingMore(false);
     }
   }

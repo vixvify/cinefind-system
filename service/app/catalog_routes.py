@@ -7,7 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query
 
 from app import tmdb
-from app.catalog import connect, find_movies, movie_record, public_movie, save_from_tmdb, search_movies
+from app.catalog import MOVIE_FIELDS, connect, find_movies, movie_record, public_movie, save_from_tmdb, search_movies
 from app.schemas import Selection
 
 
@@ -33,18 +33,15 @@ def search(
                 remote = [movie_record(movie) for movie in tmdb.search(query) if not movie.get("adult")]
             except tmdb.TmdbUnavailable:
                 remote = []
-            existing = {movie["id"] for movie in find_movies(db, [movie[0] for movie in remote])}
+            seen = {movie["id"] for movie in movies}
+            stored = {movie["id"]: movie for movie in find_movies(db, [movie[0] for movie in remote])}
             for record in remote:
-                if record[0] in existing:
+                if record[0] in seen:
                     continue
-                mapped = public_movie(dict(zip(
-                    ("id", "title", "original_title", "search_title", "year", "rating",
-                     "popularity", "genres", "overview", "keywords", "poster_path", "adult"),
-                    record,
-                )))
+                mapped = stored.get(record[0]) or public_movie(dict(zip(MOVIE_FIELDS, record)))
                 if genre and genre not in mapped["genres"]:
                     continue
-                existing.add(record[0])
+                seen.add(record[0])
                 movies.append(mapped)
             movies.sort(key=lambda movie: movie["title"].casefold() != query.casefold())
     return {"movies": movies, "nextOffset": offset + 12 if len(local) > 12 else None}

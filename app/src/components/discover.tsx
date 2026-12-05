@@ -1,27 +1,25 @@
 "use client";
 
 import { useState, useMemo, useCallback } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowRight, Check, Plus, Search, X } from "lucide-react";
 import {
   browseGenres,
   genreLabels,
   SELECTION_LIMIT,
-  DEFAULT_PAGE_SIZE,
 } from "@/core/constants/movie.constant";
 import type { Genre } from "@/core/domain/genre";
 import type { Movie } from "@/core/domain/movie";
-import { parseSelection } from "@/lib/movies";
 import { buildAnalyzingUrl } from "@/routes/routes";
 import { Header, Footer } from "./shell";
 import { Poster } from "./poster";
-import { useMovies } from "./catalog-provider";
+import { useCatalogSearch, type CatalogPage } from "./use-catalog-search";
 
 interface MovieCardProps {
   movie: Movie;
   isSelected: boolean;
   isDisabled: boolean;
-  onToggle: (id: number) => void;
+  onToggle: (movie: Movie) => void;
   eagerPoster: boolean;
 }
 
@@ -39,7 +37,7 @@ function MovieCard({
       aria-label={`${isSelected ? "นำออก" : "เลือก"} ${movie.title}`}
       aria-pressed={isSelected}
       disabled={isDisabled}
-      onClick={() => onToggle(movie.id)}
+      onClick={() => onToggle(movie)}
     >
       <div className="movie-image">
         <Poster movie={movie} eager={eagerPoster} />
@@ -61,95 +59,59 @@ function MovieCard({
   );
 }
 
-export function Discover() {
-  const movies = useMovies();
+export function Discover({ initialCatalog, favorites }: { initialCatalog: CatalogPage; favorites: Movie[] }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-
-  const [selectedIds, setSelectedIds] = useState<number[]>(() => {
-    const initialFavorites = searchParams.get("favorites");
-    return parseSelection(initialFavorites, movies).map((movie) => movie.id);
-  });
-
+  const [selectedMovies, setSelectedMovies] = useState(favorites);
   const [selectedGenre, setSelectedGenre] = useState<Genre | "all">("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [visibleCount, setVisibleCount] = useState(DEFAULT_PAGE_SIZE);
+  const [preparing, setPreparing] = useState(false);
+  const [prepareFailed, setPrepareFailed] = useState(false);
 
+  const selectedIds = selectedMovies.map(movie => movie.id);
   const isSelectionReady = selectedIds.length === SELECTION_LIMIT;
+  const genre = selectedGenre === "Sci-Fi" ? "Science Fiction" : selectedGenre === "all" ? "" : selectedGenre;
+  const search = useCatalogSearch(searchQuery, genre, initialCatalog);
 
-  const movieMap = useMemo(() => {
-    return new Map(movies.map((movie) => [movie.id, movie]));
-  }, [movies]);
-
-  const selectedMovies = useMemo(() => {
-    return selectedIds
-      .map((id) => movieMap.get(id))
-      .filter((movie): movie is Movie => movie !== undefined);
-  }, [selectedIds, movieMap]);
-
-  const filteredMovies = useMemo(() => {
-    const normalizedQuery = searchQuery.trim().toLowerCase();
-
-    return movies.filter((movie) => {
-      const matchesGenre =
-        selectedGenre === "all" || movie.genres.includes(selectedGenre);
-
-      if (!matchesGenre) return false;
-      if (!normalizedQuery) return true;
-
-      const titleMatch = movie.title.toLowerCase().includes(normalizedQuery);
-      if (titleMatch) return true;
-
-      const yearMatch =
-        movie.year !== null && String(movie.year).includes(normalizedQuery);
-      if (yearMatch) return true;
-
-      return movie.genres.some((genre) =>
-        genreLabels[genre].toLowerCase().includes(normalizedQuery),
-      );
-    });
-  }, [movies, selectedGenre, searchQuery]);
-
-  const toggleMovie = useCallback((id: number) => {
-    setSelectedIds((current) => {
-      if (current.includes(id)) {
-        return current.filter((item) => item !== id);
+  const toggleMovie = useCallback((movie: Movie) => {
+    if (preparing) return;
+    setPrepareFailed(false);
+    setSelectedMovies((current) => {
+      if (current.some(item => item.id === movie.id)) {
+        return current.filter((item) => item.id !== movie.id);
       }
       if (current.length < SELECTION_LIMIT) {
-        return [...current, id];
+        return [...current, movie];
       }
       return current;
     });
-  }, []);
-
-  const handleGenreChange = useCallback((genre: Genre | "all") => {
-    setSelectedGenre(genre);
-    setVisibleCount(DEFAULT_PAGE_SIZE);
-  }, []);
-
-  const handleQueryChange = useCallback((value: string) => {
-    setSearchQuery(value);
-    setVisibleCount(DEFAULT_PAGE_SIZE);
-  }, []);
-
-  const handleClearQuery = useCallback(() => {
-    setSearchQuery("");
-    setVisibleCount(DEFAULT_PAGE_SIZE);
-  }, []);
+  }, [preparing]);
 
   const handleResetFilters = useCallback(() => {
     setSearchQuery("");
     setSelectedGenre("all");
-    setVisibleCount(DEFAULT_PAGE_SIZE);
   }, []);
 
-  const handleProceed = useCallback(() => {
-    router.push(buildAnalyzingUrl(selectedIds));
-  }, [router, selectedIds]);
+  async function handleProceed() {
+    setPreparing(true);
+    setPrepareFailed(false);
+    try {
+      const response = await fetch("/api/catalog/selection", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ movieIds: selectedIds }),
+      });
+      if (!response.ok) throw new Error("Could not prepare selection");
+      router.push(buildAnalyzingUrl(selectedIds));
+    } catch {
+      setPrepareFailed(true);
+      setPreparing(false);
+    }
+  }
 
   const heroMovies = useMemo(() => {
+    const movies = initialCatalog.movies;
     return [movies[3], movies[0], movies[5]].filter(Boolean);
-  }, [movies]);
+  }, [initialCatalog]);
 
   return (
     <>
@@ -199,7 +161,7 @@ export function Discover() {
                 type="button"
                 aria-pressed={selectedGenre === "all"}
                 className={selectedGenre === "all" ? "active" : ""}
-                onClick={() => handleGenreChange("all")}
+                onClick={() => setSelectedGenre("all")}
               >
                 ทั้งหมด
               </button>
@@ -209,7 +171,7 @@ export function Discover() {
                   key={item}
                   aria-pressed={selectedGenre === item}
                   className={selectedGenre === item ? "active" : ""}
-                  onClick={() => handleGenreChange(item)}
+                  onClick={() => setSelectedGenre(item)}
                 >
                   {genreLabels[item]}
                 </button>
@@ -222,12 +184,13 @@ export function Discover() {
                 aria-label="ค้นหาชื่อหนัง"
                 placeholder="ค้นหาชื่อหนัง..."
                 value={searchQuery}
-                onChange={(event) => handleQueryChange(event.target.value)}
+                maxLength={120}
+                onChange={(event) => setSearchQuery(event.target.value)}
               />
               {searchQuery && (
                 <button
                   type="button"
-                  onClick={handleClearQuery}
+                  onClick={() => setSearchQuery("")}
                   aria-label="ล้างคำค้น"
                 >
                   <X size={14} />
@@ -236,10 +199,10 @@ export function Discover() {
             </label>
           </div>
 
-          <div className="movie-grid mt-6">
-            {filteredMovies.slice(0, visibleCount).map((movie, index) => {
+          <div className="movie-grid mt-6" aria-busy={!search.page && !search.failed}>
+            {search.page?.movies.map((movie, index) => {
               const isSelected = selectedIds.includes(movie.id);
-              const isDisabled = isSelectionReady && !isSelected;
+              const isDisabled = preparing || (isSelectionReady && !isSelected);
 
               return (
                 <MovieCard
@@ -254,7 +217,16 @@ export function Discover() {
             })}
           </div>
 
-          {filteredMovies.length === 0 && (
+          {search.failed && (
+            <div className="empty-state" role="status">
+              <p>โหลดรายการหนังไม่สำเร็จ</p>
+              <button type="button" className="text-button" onClick={search.retry}>ลองอีกครั้ง</button>
+            </div>
+          )}
+
+          {!search.page && !search.failed && <p role="status" className="text-muted">กำลังค้นหา…</p>}
+
+          {search.page?.movies.length === 0 && !search.failed && (
             <div className="empty-state">
               <Search size={30} />
               <h3>ยังไม่เจอหนังที่ค้นหา</h3>
@@ -268,13 +240,12 @@ export function Discover() {
             </div>
           )}
 
-          {filteredMovies.length > visibleCount && (
+          {search.page?.nextOffset != null && !search.failed && (
             <button
               type="button"
               className="load-more"
-              onClick={() =>
-                setVisibleCount((prev) => prev + DEFAULT_PAGE_SIZE)
-              }
+              disabled={search.loadingMore}
+              onClick={search.loadMore}
             >
               ดูหนังเพิ่มเติม <ArrowDown size={16} />
             </button>
@@ -302,7 +273,8 @@ export function Discover() {
                   type="button"
                   key={movie.id}
                   className="selected-slot filled"
-                  onClick={() => toggleMovie(movie.id)}
+                  onClick={() => toggleMovie(movie)}
+                  disabled={preparing}
                   aria-label={`นำ ${movie.title} ออกจากรายการ`}
                   title={`นำ ${movie.title} ออก`}
                 >
@@ -323,11 +295,12 @@ export function Discover() {
           <button
             type="button"
             className="primary-button discover-button"
-            disabled={!isSelectionReady}
+            disabled={!isSelectionReady || preparing}
             onClick={handleProceed}
           >
-            ถัดไป <ArrowRight size={17} />
+            {preparing ? "กำลังเตรียมรายการ…" : "ถัดไป"} <ArrowRight size={17} />
           </button>
+          {prepareFailed && <p role="alert" className="text-sm">เตรียมรายการไม่สำเร็จ ลองอีกครั้ง</p>}
         </div>
       </section>
     </>

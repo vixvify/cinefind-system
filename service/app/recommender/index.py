@@ -36,6 +36,7 @@ class RecommendationIndex:
             self.delta_vectors = None
             self.version = version
 
+        updated = False
         while True:
             changes = db.execute(
                 "SELECT revision, movie_id FROM vector_changes WHERE revision>? ORDER BY revision LIMIT 1000",
@@ -49,9 +50,11 @@ class RecommendationIndex:
             if rows:
                 vectors = self.vectorizer.transform(feature_text(row) for row in rows)
                 self.delta.update((row["id"], vectors[i]) for i, row in enumerate(rows))
-                self.delta_ids = np.fromiter(self.delta, dtype=np.int64)
-                self.delta_vectors = vstack(list(self.delta.values()), format="csr")
+                updated = True
             self.revision = changes[-1]["revision"]
+        if updated:
+            self.delta_ids = np.fromiter(self.delta, dtype=np.int64)
+            self.delta_vectors = vstack(list(self.delta.values()), format="csr")
 
     def recommend(self, movie_ids, limit):
         connection = connect(self.database) if self.database else connect()

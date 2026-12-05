@@ -44,6 +44,10 @@ ON CONFLICT(id) DO NOTHING
 FEATURES = """
 SELECT m.*, c.cast, c.crew FROM movies m LEFT JOIN credits c ON m.id = c.movie_id
 """
+MOVIE_FIELDS = (
+    "id", "title", "original_title", "search_title", "year", "rating",
+    "popularity", "genres", "overview", "keywords", "poster_path", "adult",
+)
 
 
 @contextmanager
