@@ -20,7 +20,7 @@ CineFind is a movie discovery and recommendation web app. The Next.js app querie
 
 - **Discover movies:** Search the catalog by title, release year, or genre.
 - **Choose five favorites:** Select exactly five movies to guide the recommendations.
-- **Explore six recommendations:** View the results after the analysis screen and temporarily save movies you want to revisit during the session.
+- **Explore 11 recommendations:** View the results after the analysis screen and temporarily save movies you want to revisit during the session.
 - **Show TMDB posters:** Add a TMDB credential to display posters. Title cards remain available when a poster or credential is missing.
 
 ## Get started

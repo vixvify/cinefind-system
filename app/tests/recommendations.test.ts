@@ -26,7 +26,7 @@ test("service sends all five IDs to AI once and keeps ranked unseen movies", asy
     source: {
       async recommend(movieIds, limit) {
         calls.push(movieIds);
-        assert.equal(limit, 6);
+        assert.equal(limit, 11);
         return [
           { movieId: 7, title: "Film 7", score: 0.9 },
           { movieId: 1, title: "Film 1", score: 0.8 },
@@ -44,22 +44,25 @@ test("service sends all five IDs to AI once and keeps ranked unseen movies", asy
   assert.equal(result[0].score, 0.9);
 });
 
-test("AI client posts one five-movie payload", async () => {
+test("AI client requests and accepts 11 recommendations in one call", async () => {
+  const expected = movies.slice(5, 16).map(({ id, title }) => ({ movieId: id, title, score: 0.8 }));
   let requests = 0;
   const request: typeof fetch = async (input, init) => {
     requests += 1;
     assert.equal(String(input), "http://ai:8000/recommendations");
     assert.equal(init?.method, "POST");
     assert.deepEqual(JSON.parse(String(init?.body)), {
-      movie_ids: [1, 2, 3, 4, 5], limit: 6,
+      movie_ids: [1, 2, 3, 4, 5], limit: 11,
     });
-    return Response.json({ recommendations: [{ movie_id: 6, title: "Film 6", score: 0.8 }] });
+    return Response.json({
+      recommendations: expected.map(({ movieId, title, score }) => ({ movie_id: movieId, title, score })),
+    });
   };
 
   const client = createAiClient({ baseUrl: "http://ai:8000" }, request);
-  const result = await client.recommend([1, 2, 3, 4, 5], 6, new AbortController().signal);
+  const result = await client.recommend([1, 2, 3, 4, 5], 11, new AbortController().signal);
   assert.equal(requests, 1);
-  assert.deepEqual(result, [{ movieId: 6, title: "Film 6", score: 0.8 }]);
+  assert.deepEqual(result, expected);
 });
 
 test("route accepts one five-movie request and rejects incomplete selections", async () => {
@@ -87,7 +90,7 @@ test("AI client maps unsupported movies to a controlled error", async () => {
     async () => new Response(null, { status: 422 }),
   );
   await assert.rejects(
-    client.recommend([1, 2, 3, 4, 5], 6, new AbortController().signal),
+    client.recommend([1, 2, 3, 4, 5], 11, new AbortController().signal),
     (error: unknown) => error instanceof RecommendationError && error.code === "MOVIE_NOT_SUPPORTED",
   );
 });

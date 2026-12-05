@@ -34,7 +34,7 @@ export const browseGenres: Genre[] = [
 ];
 
 export const SELECTION_LIMIT = 5;
-export const RECOMMENDATION_LIMIT = 6;
+export const RECOMMENDATION_LIMIT = 11;
 export const DEFAULT_PAGE_SIZE = 12;
 export const MAX_CATALOG_OFFSET = 1_000_000;
 export const MAX_SEARCH_LENGTH = 120;

@@ -12,7 +12,7 @@ MovieId = Annotated[int, Field(strict=True, gt=0)]
 
 class RecommendationRequest(BaseModel):
     movie_ids: list[MovieId] = Field(min_length=5, max_length=5)
-    limit: int = Field(default=6, ge=1, le=20)
+    limit: int = Field(default=11, ge=1, le=20)
 
     @field_validator("movie_ids")
     @classmethod
