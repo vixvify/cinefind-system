@@ -9,6 +9,7 @@ from fastapi import BackgroundTasks
 
 from app import catalog_routes
 from app.catalog import connect
+from app import tmdb
 from app.recommender.index import RecommendationIndex
 from app.schemas import Selection
 from scripts.build_model import build_model
@@ -71,6 +72,23 @@ class CatalogIndexTests(unittest.TestCase):
         self.assertEqual(self.model.read_bytes(), baseline)
         self.assertEqual(build_model(self.db, self.model), 8)
         self.assertIn(99, dict(self.index.recommend([1, 2, 3, 4, 5], 6)))
+
+    def test_api_failure_keeps_local_search_and_empty_credits_are_cached(self):
+        with patch("app.tmdb.search", side_effect=tmdb.TmdbUnavailable):
+            self.assertEqual(len(catalog_routes.search("Lunar")["movies"]), 7)
+
+        selection = Selection(movie_ids=[1, 2, 3, 4, 5])
+        tasks = BackgroundTasks()
+        with patch.object(catalog_routes, "credit_attempts", {}):
+            catalog_routes.prepare_selection(selection, tasks)
+            self.assertEqual([task.args for task in tasks.tasks], [(2,), (3,), (4,), (5,)])
+            with patch("app.tmdb.details", return_value={
+                "id": 2, "title": "Lunar Film 2", "credits": {"cast": [], "crew": []},
+            }):
+                catalog_routes.enrich_credits(2)
+        repeat = BackgroundTasks()
+        catalog_routes.prepare_selection(selection, repeat)
+        self.assertNotIn((2,), [task.args for task in repeat.tasks])
 
 
 if __name__ == "__main__":

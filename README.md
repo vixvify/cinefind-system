@@ -108,4 +108,4 @@ Run the catalog and index tests from `service/` with `python -m unittest discove
 
 ## License
 
-Licensed under the [MIT License](LICENSE). Movie data comes from the [TMDB 5000 Movie Dataset](https://www.kaggle.com/datasets/tmdb/tmdb-movie-metadata).
+Licensed under the [MIT License](LICENSE). The catalog uses TMDB movie data. The bundled credits come from the [TMDB 5000 Movie Dataset](https://www.kaggle.com/datasets/tmdb/tmdb-movie-metadata).
